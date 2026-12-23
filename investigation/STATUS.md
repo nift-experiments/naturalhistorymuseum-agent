@@ -1,0 +1,6 @@
+# Migration status
+
+- Upstream pinned: CKAN 2.9.9.3; `ckanext-nhm` 7.8.7 (`151962a41d3895c36e70c2cd2eb87bdf0e1d4482`); `ckanext-versioned-datastore` 6.10.2 (`462c6b7b0478efcf512a5d3efcf065423e324f19`).
+- Snapshot scope: 7,204,791 collection objects (6,343,174 specimens; 861,584 index lots; 33 artefacts). Generated in this run: 7204791 records.
+- Nift v4.20.0 used. Full build, staged scaling, incremental scenarios, search, verification and serving evidence retained in `investigation/evidence/`.
+- Report published at https://lab.nift.dev/sites/naturalhistorymuseum/.

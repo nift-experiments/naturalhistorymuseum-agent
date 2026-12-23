@@ -1,0 +1,11 @@
+$[p := "generated/data/routes/" + page.name + ".json"]$[d := inject(p)]$[sp := "generated/data/routes/_site.json"]$[s := inject(sp)]@input('templates/partials/head.html')
+<body class="home">@input('templates/partials/header.html')
+<main id="content" class="wrap">
+<header class="hero"><p class="kicker">Nift v4.20.0 · agent-optimised static migration</p><h1>Natural History Museum London Data Portal</h1><p class="lede">$[s.total] collection records from a pinned public API snapshot, published as compact static pages. Raw snapshot total: $[s.raw_snapshot_total]. Snapshot: $[html_escape(s.snapshot)].</p>
+<form action="/search" method="get" role="search"><label for="q">Search names, catalogue numbers and localities</label><div class="row"><input id="q" name="q" type="search" placeholder="e.g. Mecoceras bitactaria"><button type="submit">Search</button></div></form></header>
+<section><h2>Families</h2><ul class="cards">@for(f : s.families){<li><a href="/collections/$[attr_escape(f.key)]"><b>$[html_escape(f.label)]</b><span>$[f.count]</span></a></li>}</ul></section>
+<section><h2>Departments</h2><ul class="links">@for(dep : s.departments){<li><a href="/search/$[attr_escape(dep.slug)]">$[html_escape(dep.name)]</a> ($[dep.count])</li>}</ul></section>
+<section><h2>Datasets</h2><ul class="links">@for(ds : s.datasets){<li><a href="/$[attr_escape(ds.id)]">$[html_escape(ds.t)]</a> — $[ds.count] records · $[html_escape(ds.licence.code)]</li>}</ul></section>
+@content
+</main>
+@input('templates/partials/footer.html')</body></html>

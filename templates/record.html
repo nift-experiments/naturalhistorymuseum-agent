@@ -1,0 +1,13 @@
+$[p := "generated/data/routes/" + page.name + ".json"]$[d := inject(p)]@input('templates/partials/head.html')
+<body class="record">@input('templates/partials/header.html')
+<main id="content" class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/collections/$[attr_escape(d.f)]">$[html_escape(d.fl)]s</a> / $[html_escape(d.cat)]</nav>
+<article>
+<header><p class="kicker">$[html_escape(d.fl)] · $[html_escape(d.dept)]</p><h1>$[html_escape(d.heading)]</h1><p class="meta">@if(d.cat){Catalogue $[html_escape(d.cat)] · }@if(d.occ){Occurrence $[html_escape(d.occ)] · }@if(d.coll){$[html_escape(d.coll)] · }@if(d.ts){Type $[html_escape(d.ts)]}</p>@if(d.summary){<p class="lede">$[html_escape(d.summary)]</p>}</header>
+<pre class="facts">$[html_escape(d.x)]</pre>
+@if(d.mc){<section><h2>Media metadata ($[d.mc])</h2><p class="note">Media binaries and previews are not downloaded or hotlinked; metadata only.</p>@for(m : d.media){<p class="media">$[html_escape(m.t)]@if(m.l){ <a href="$[attr_escape(m.l)]" rel="nofollow noreferrer">identifier</a>}</p>}</section>}
+<section class="rights"><h2>Data and rights</h2><dl><dt>Licence</dt><dd>@if(d.licence.uri){<a href="$[attr_escape(d.licence.uri)]" rel="nofollow noreferrer">$[html_escape(d.licence.name)]</a>} else {$[html_escape(d.licence.name)]}</dd><dt>Record</dt><dd>$[html_escape(d.fl)] $[html_escape(d.rid)]</dd><dt>Department</dt><dd>$[html_escape(d.dept)]</dd>@if(d.created){<dt>Source created</dt><dd>$[html_escape(d.created)]</dd>}@if(d.mod){<dt>Source modified</dt><dd>$[html_escape(d.mod)]</dd>}<dt>Authoritative record</dt><dd><a href="$[attr_escape(d.src)]" rel="nofollow noreferrer">data.nhm.ac.uk record</a></dd></dl><p class="note">Unofficial Nift Labs experiment. See <a href="/licences">Data, rights and attribution</a>.</p></section>
+</article>
+@content
+</main>
+@input('templates/partials/footer.html')</body></html>

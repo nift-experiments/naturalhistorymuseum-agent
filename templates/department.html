@@ -1,0 +1,11 @@
+$[p := "generated/data/routes/" + page.name + ".json"]$[d := inject(p)]@input('templates/partials/head.html')
+<body class="search">@input('templates/partials/header.html')
+<main id="content" class="wrap">
+<h1>$[html_escape(d.heading)]</h1><p>@if(d.department){Collection code $[html_escape(d.code)] · $[d.count] specimen records.} else {$[d.count] $[html_escape(d.label)] records.} Static records are directly browsable; search uses the isolated local index.</p>
+<form id="search-form" action="/search" method="get" role="search" data-default-dept="@if(d.department){$[attr_escape(d.department)]}" data-default-family="@if(d.family){$[attr_escape(d.family)]}"><label for="q">Keywords</label><div class="row"><input id="q" name="q" type="search" autocomplete="off"><select id="family" name="family"><option value="">All families</option><option value="specimens">Specimens</option><option value="indexlots">Index lots</option><option value="artefacts">Artefacts</option></select><input id="dept" name="dept" type="text" placeholder="Department"><input id="country" name="country" type="text" placeholder="Country"><button type="submit">Search</button></div></form>
+<div id="search-status" class="status" role="status" aria-live="polite">Loading search…</div><div id="search-facets" class="facets" aria-label="Facets"></div><ol id="results" class="results"></ol><nav id="pagination" class="pagination" aria-label="Pages"></nav>
+<noscript><p class="note">JavaScript is required to query the local search service; static pages are directly browsable.</p></noscript>
+<a href="/search">All records</a>
+@content
+</main>
+@input('templates/partials/footer.html')<script src="@path('public/assets/search.js')"></script></body></html>

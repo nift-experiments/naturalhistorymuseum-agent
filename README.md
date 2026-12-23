@@ -1,0 +1,70 @@
+# Natural History Museum London Data Portal — agent-optimised migration experiment
+
+Unofficial Nift Labs migration of public collection metadata from the [Natural History Museum London Data Portal](https://data.nhm.ac.uk/) into static pages built with **Nift v4.20.0**. Not affiliated with or endorsed by the Natural History Museum, London.
+
+## Scope
+
+- Pinned public API snapshot of the three collection-object datasets:
+  - Collection specimens — 6,343,174 records, CC0 1.0 Universal (resource `05ff2255-c38a-40c9-b657-4ccb55ab2feb`).
+  - Index Lot collection — 861,584 records, Creative Commons Attribution (resource `bb909597-dedf-427d-8c04-4c02b3a24db3`).
+  - Artefacts — 33 records, Creative Commons Attribution (resource `ec61d82a-748d-4b53-8e99-3e708e76bc4d`).
+- Total collection objects in scope: **7,204,791**; snapshot generated 7204791 records in this migration.
+- Public metadata fields are preserved in full: identifiers, scientific names, taxonomy, collection membership, locality and stratigraphy, dates, media metadata and rights statements. Media binaries are **never** downloaded, stored, re-hosted or hotlinked; only metadata is shown for attribution and rights review.
+- Search is isolated in a small SQLite FTS5 service behind `/api/search`; static record pages remain directly browsable without JavaScript.
+
+## Architecture
+
+```
+public CKAN API / queued download (pinned pages + manifest, outside Git)
+        │
+        ▼
+native Go preparation engine (scripts/prepare_go)
+  full and staged import / incremental change sets
+  ├─ generated/data/routes/<name>.json      per-record contexts
+  ├─ generated/search/<family>.jsonl        search source
+  ├─ .nift/tracked.json                     Nift route registry
+  ├─ generated/routes.jsonl                 route audit inventory
+  └─ generated/changes.jsonl                incremental search change feed
+        │
+        ├─ Nift v4.20.0 → public/ static HTML + assets + sitemaps
+        └─ build_search.py → generated/search.sqlite (FTS5 + facets)
+                               └─ search_server.py → /api/search
+```
+
+- Record routes are compact: `/specimens/<id>`, `/indexlots/<id>`, `/artefacts/<id>`. Contexts carry compact scalar metadata plus preformatted labelled fact text rendered by one self-contained record template; every non-empty source field is retained.
+- No per-record content placeholder files (`optional-content: true`); one shared context directory topology.
+- Incremental update/add/delete events update only affected contexts, tracked/routes entries, Nift output and SQLite rows/facets. No-op builds do not rewrite unchanged files.
+
+## Reproduce
+
+Requirements: Go ≥ 1.22, Python ≥ 3.11, Linux, Nift v4.20.0 (official binary). Raw snapshot is kept outside version control at `/root/data/nhm` (override with `--raw` / `NHM_DATA_ROOT`).
+
+```sh
+python3 scripts/fetch_data.py --root /root/data/nhm
+python3 scripts/fetch_data.py --root /root/data/nhm --validate-only
+
+# Full cold prepared build
+NIFT_BIN=/root/bin/nift python3 scripts/build.py --cold --raw /root/data/nhm/raw
+
+# Or stage by stage
+python3 scripts/prepare.py --raw /root/data/nhm/raw --workers 4 --limit 1000000
+/root/bin/nift build --all
+python3 scripts/build_search.py
+python3 scripts/build_sitemaps.py
+
+# Verification
+python3 scripts/verify.py --raw /root/data/nhm/raw --sample 40
+python3 scripts/verify_parity.py --raw /root/data/nhm/raw --per-family 25
+NIFT_BIN=/root/bin/nift python3 scripts/incremental.py --event events/example.json
+NIFT_BIN=/root/bin/nift python3 scripts/verify_incremental.py --raw /root/data/nhm/raw
+```
+
+Raw multi-gigabyte snapshots and generated output are not committed to Git. The acquisition script stores page shards gzip-compressed with a manifest of counts, hashes and unique IDs.
+
+## Licensing
+
+Source code in this repository is the experiment implementation. Upstream metadata belongs to the Natural History Museum, London: specimens CC0 1.0 Universal; index lots and artefacts Creative Commons Attribution. Individual media licences vary and are preserved as metadata only; no media binaries are redistributed. Always consult the [official Data Portal](https://data.nhm.ac.uk/) for authoritative records and terms. See [docs/DATA-AND-RIGHTS.md](docs/DATA-AND-RIGHTS.md).
+
+## Measured results
+
+See [investigation/BENCHMARKS.md](investigation/BENCHMARKS.md) and [investigation/evidence/](investigation/evidence/). Full published report: https://lab.nift.dev/sites/naturalhistorymuseum/

@@ -1,0 +1,15 @@
+.build/
+generated/
+.nift/public/
+.nift/tracked.json
+.nift/.lock
+content/
+public/**
+!public/assets/
+!public/assets/**
+public/assets/css/
+public/assets/js/
+__pycache__/
+*.pyc
+*.sqlite
+*.tgz

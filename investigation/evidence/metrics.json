@@ -1,0 +1,1688 @@
+{
+  "host": {
+    "hostname": "localhost",
+    "os": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+    "ncpu": 6,
+    "region": "ap-southeast",
+    "region_label": "Sydney",
+    "plan": "g6-standard-6",
+    "vcpu": 6,
+    "ram_gib": 16,
+    "disk_gb": 320,
+    "price_hour": 0.144
+  },
+  "stages": {
+    "faithful": {
+      "1000": {
+        "mode": "faithful",
+        "limit": 1000,
+        "prepare_time": {
+          "wall_s": 1.06,
+          "max_rss_mib": 61.25
+        },
+        "nift_build_time": {
+          "wall_s": 0.45,
+          "max_rss_mib": 10.113
+        },
+        "search_time": {
+          "wall_s": 0.07,
+          "max_rss_mib": 18.0
+        },
+        "noop_runs": [
+          {
+            "wall_s": 0.01,
+            "max_rss_mib": 8.738
+          },
+          {
+            "wall_s": 0.01,
+            "max_rss_mib": 8.738
+          },
+          {
+            "wall_s": 0.01,
+            "max_rss_mib": 8.484
+          }
+        ],
+        "noop_warmup": {
+          "wall_s": 0.01,
+          "max_rss_mib": 8.488
+        },
+        "incremental_update": {
+          "wall_s": 0.16,
+          "max_rss_mib": 15.125
+        },
+        "incremental_revert": {
+          "wall_s": 0.15,
+          "max_rss_mib": 15.125
+        },
+        "prepare_report": {
+          "context_bytes": 2285039,
+          "departments": {
+            "Artefacts": 1,
+            "Botany": 53,
+            "Entomology": 812,
+            "Index Lots": 119,
+            "Mineralogy": 9,
+            "Zoology": 6
+          },
+          "engine": "go",
+          "families": {
+            "artefacts": 1,
+            "indexlots": 119,
+            "specimens": 880
+          },
+          "limit": 1000,
+          "mode": "faithful",
+          "raw": "/root/data/nhm/raw",
+          "routes": 1016,
+          "search_bytes": 735766,
+          "seconds": 0.317,
+          "workers": 4
+        },
+        "prepare_meta": {
+          "engine": "go",
+          "mode": "faithful",
+          "seconds": 0.317,
+          "routes": 1016,
+          "records": 1000,
+          "families": {
+            "artefacts": 1,
+            "indexlots": 119,
+            "specimens": 880
+          },
+          "departments": {
+            "Artefacts": 1,
+            "Botany": 53,
+            "Entomology": 812,
+            "Index Lots": 119,
+            "Mineralogy": 9,
+            "Zoology": 6
+          },
+          "context_bytes": 2285039,
+          "search_bytes": 735766,
+          "workers": 4,
+          "limit": 1000,
+          "generated": "2026-12-23T17:47:14Z"
+        },
+        "search_report": {
+          "database": "/root/stages/faithful-1000/generated/search.sqlite",
+          "bytes": 815104,
+          "records": 1000,
+          "families": {
+            "specimens": 880,
+            "indexlots": 119,
+            "artefacts": 1
+          },
+          "seconds": 0.031,
+          "schema": "records + contentless FTS5 (contentless_delete=1) + facet table"
+        },
+        "sitemap_report": {
+          "urls": 1016,
+          "sitemap_files": 1,
+          "index_bytes": 196,
+          "total_bytes": 3591,
+          "seconds": 0.005
+        },
+        "sizes_bytes": {
+          "public": 6624111,
+          "generated": 4095384,
+          ".nift": 1588853
+        },
+        "public_files": 1021,
+        "context_files": 1017,
+        "verification_quick": {
+          "ok": true,
+          "errors": [],
+          "error_count": 0,
+          "seconds": 11.127,
+          "meta": {
+            "routes": 1000,
+            "families": {
+              "artefacts": 1,
+              "indexlots": 119,
+              "specimens": 880
+            },
+            "mode": "faithful"
+          },
+          "checks": {
+            "raw": {
+              "snapshot_total": null,
+              "families": {
+                "specimens": null,
+                "indexlots": null,
+                "artefacts": null
+              }
+            },
+            "tracked_pages": 1016,
+            "routes": {
+              "total": 1016,
+              "families": {
+                "specimens": 880,
+                "indexlots": 119,
+                "artefacts": 1,
+                "pages": 16
+              },
+              "duplicate_ids": 0
+            },
+            "deep_sample": {
+              "checked": 25,
+              "missing_fields": 0,
+              "title_mismatches": 0,
+              "notice_missing": 0,
+              "remote_media": 0,
+              "bad_pages": 0
+            },
+            "search_db": {
+              "bytes": 815104,
+              "records": 1000,
+              "families": {
+                "artefacts": 1,
+                "indexlots": 119,
+                "specimens": 880
+              },
+              "fts_rows": 1000,
+              "integrity": "ok",
+              "sample_query": "BM000965149"
+            },
+            "sitemaps": {
+              "urls": 1016,
+              "sitemap_files": 1,
+              "index_bytes": 196,
+              "total_bytes": 3591,
+              "seconds": 0.005
+            }
+          }
+        },
+        "parity": {
+          "ok": true,
+          "errors": [],
+          "error_count": 0,
+          "checked": 17,
+          "missing_field_occurrences": 0,
+          "families": {
+            "specimens": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            },
+            "indexlots": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            },
+            "artefacts": {
+              "checked": 1,
+              "missing_fields": 0,
+              "examples": []
+            }
+          },
+          "seconds": 0.034
+        },
+        "df_inodes": "Filesystem       Inodes  IUsed    IFree IUse% Mounted on\n/dev/sda       20775168 123203 20651965    1% /\n",
+        "df": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda        315G  3.6G  295G   2% /\n"
+      },
+      "10000": {
+        "mode": "faithful",
+        "limit": 10000,
+        "prepare_time": {
+          "wall_s": 1.17,
+          "max_rss_mib": 177.375
+        },
+        "nift_build_time": {
+          "wall_s": 3.79,
+          "max_rss_mib": 17.539
+        },
+        "search_time": {
+          "wall_s": 0.34,
+          "max_rss_mib": 31.5
+        },
+        "noop_runs": [
+          {
+            "wall_s": 0.13,
+            "max_rss_mib": 14.164
+          },
+          {
+            "wall_s": 0.12,
+            "max_rss_mib": 14.414
+          },
+          {
+            "wall_s": 0.12,
+            "max_rss_mib": 14.289
+          }
+        ],
+        "noop_warmup": {
+          "wall_s": 0.14,
+          "max_rss_mib": 14.414
+        },
+        "incremental_update": {
+          "wall_s": 0.28,
+          "max_rss_mib": 17.418
+        },
+        "incremental_revert": {
+          "wall_s": 0.28,
+          "max_rss_mib": 17.039
+        },
+        "prepare_report": {
+          "context_bytes": 21356155,
+          "departments": {
+            "Artefacts": 1,
+            "Botany": 98,
+            "Entomology": 8606,
+            "Index Lots": 1195,
+            "Mineralogy": 94,
+            "Zoology": 6
+          },
+          "engine": "go",
+          "families": {
+            "artefacts": 1,
+            "indexlots": 1195,
+            "specimens": 8804
+          },
+          "limit": 10000,
+          "mode": "faithful",
+          "raw": "/root/data/nhm/raw",
+          "routes": 10016,
+          "search_bytes": 7208324,
+          "seconds": 0.684,
+          "workers": 4
+        },
+        "prepare_meta": {
+          "engine": "go",
+          "mode": "faithful",
+          "seconds": 0.684,
+          "routes": 10016,
+          "records": 10000,
+          "families": {
+            "artefacts": 1,
+            "indexlots": 1195,
+            "specimens": 8804
+          },
+          "departments": {
+            "Artefacts": 1,
+            "Botany": 98,
+            "Entomology": 8606,
+            "Index Lots": 1195,
+            "Mineralogy": 94,
+            "Zoology": 6
+          },
+          "context_bytes": 21356155,
+          "search_bytes": 7208324,
+          "workers": 4,
+          "limit": 10000,
+          "generated": "2026-12-23T17:47:39Z"
+        },
+        "search_report": {
+          "database": "/root/stages/faithful-10000/generated/search.sqlite",
+          "bytes": 8355840,
+          "records": 10000,
+          "families": {
+            "specimens": 8804,
+            "indexlots": 1195,
+            "artefacts": 1
+          },
+          "seconds": 0.291,
+          "schema": "records + contentless FTS5 (contentless_delete=1) + facet table"
+        },
+        "sitemap_report": {
+          "urls": 10016,
+          "sitemap_files": 1,
+          "index_bytes": 196,
+          "total_bytes": 30369,
+          "seconds": 0.04
+        },
+        "sizes_bytes": {
+          "public": 62629110,
+          "generated": 39414303,
+          ".nift": 15703593
+        },
+        "public_files": 10021,
+        "context_files": 10017,
+        "verification_quick": {
+          "ok": true,
+          "errors": [],
+          "error_count": 0,
+          "seconds": 12.375,
+          "meta": {
+            "routes": 10000,
+            "families": {
+              "artefacts": 1,
+              "indexlots": 1195,
+              "specimens": 8804
+            },
+            "mode": "faithful"
+          },
+          "checks": {
+            "raw": {
+              "snapshot_total": null,
+              "families": {
+                "specimens": null,
+                "indexlots": null,
+                "artefacts": null
+              }
+            },
+            "tracked_pages": 10016,
+            "routes": {
+              "total": 10016,
+              "families": {
+                "specimens": 8804,
+                "indexlots": 1195,
+                "artefacts": 1,
+                "pages": 16
+              },
+              "duplicate_ids": 0
+            },
+            "deep_sample": {
+              "checked": 25,
+              "missing_fields": 0,
+              "title_mismatches": 0,
+              "notice_missing": 0,
+              "remote_media": 0,
+              "bad_pages": 0
+            },
+            "search_db": {
+              "bytes": 8355840,
+              "records": 10000,
+              "families": {
+                "artefacts": 1,
+                "indexlots": 1195,
+                "specimens": 8804
+              },
+              "fts_rows": 10000,
+              "integrity": "ok",
+              "sample_query": "BM000965149"
+            },
+            "sitemaps": {
+              "urls": 10016,
+              "sitemap_files": 1,
+              "index_bytes": 196,
+              "total_bytes": 30369,
+              "seconds": 0.04
+            }
+          }
+        },
+        "parity": {
+          "ok": true,
+          "errors": [],
+          "error_count": 0,
+          "checked": 17,
+          "missing_field_occurrences": 0,
+          "families": {
+            "specimens": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            },
+            "indexlots": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            },
+            "artefacts": {
+              "checked": 1,
+              "missing_fields": 0,
+              "examples": []
+            }
+          },
+          "seconds": 0.129
+        },
+        "df_inodes": "Filesystem       Inodes  IUsed    IFree IUse% Mounted on\n/dev/sda       20775168 150367 20624801    1% /\n",
+        "df": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda        315G  3.7G  295G   2% /\n"
+      },
+      "100000": {
+        "mode": "faithful",
+        "limit": 100000,
+        "prepare_time": {
+          "wall_s": 11.79,
+          "max_rss_mib": 543.445
+        },
+        "nift_build_time": {
+          "wall_s": 42.59,
+          "max_rss_mib": 140.941
+        },
+        "search_time": {
+          "wall_s": 4.19,
+          "max_rss_mib": 108.996
+        },
+        "noop_runs": [
+          {
+            "wall_s": 0.74,
+            "max_rss_mib": 61.473
+          },
+          {
+            "wall_s": 0.57,
+            "max_rss_mib": 61.855
+          },
+          {
+            "wall_s": 1.27,
+            "max_rss_mib": 61.5
+          }
+        ],
+        "noop_warmup": {
+          "wall_s": 0.52,
+          "max_rss_mib": 61.758
+        },
+        "incremental_update": {
+          "wall_s": 1.03,
+          "max_rss_mib": 80.164
+        },
+        "incremental_revert": {
+          "wall_s": 0.68,
+          "max_rss_mib": 80.09
+        },
+        "prepare_report": {
+          "context_bytes": 263323178,
+          "departments": {
+            "Artefacts": 1,
+            "Botany": 4476,
+            "Entomology": 70977,
+            "Index Lots": 11958,
+            "Mineralogy": 1073,
+            "Palaeontology": 10417,
+            "Zoology": 1098
+          },
+          "engine": "go",
+          "families": {
+            "artefacts": 1,
+            "indexlots": 11958,
+            "specimens": 88041
+          },
+          "limit": 100000,
+          "mode": "faithful",
+          "raw": "/root/data/nhm/raw",
+          "routes": 100016,
+          "search_bytes": 72086358,
+          "seconds": 11.223,
+          "workers": 4
+        },
+        "prepare_meta": {
+          "engine": "go",
+          "mode": "faithful",
+          "seconds": 11.223,
+          "routes": 100016,
+          "records": 100000,
+          "families": {
+            "artefacts": 1,
+            "indexlots": 11958,
+            "specimens": 88041
+          },
+          "departments": {
+            "Artefacts": 1,
+            "Botany": 4476,
+            "Entomology": 70977,
+            "Index Lots": 11958,
+            "Mineralogy": 1073,
+            "Palaeontology": 10417,
+            "Zoology": 1098
+          },
+          "context_bytes": 263323178,
+          "search_bytes": 72086358,
+          "workers": 4,
+          "limit": 100000,
+          "generated": "2026-12-23T17:48:10Z"
+        },
+        "search_report": {
+          "database": "/root/stages/faithful-100000/generated/search.sqlite",
+          "bytes": 77180928,
+          "records": 100000,
+          "families": {
+            "specimens": 88041,
+            "indexlots": 11958,
+            "artefacts": 1
+          },
+          "seconds": 4.128,
+          "schema": "records + contentless FTS5 (contentless_delete=1) + facet table"
+        },
+        "sitemap_report": {
+          "urls": 100016,
+          "sitemap_files": 3,
+          "index_bytes": 344,
+          "total_bytes": 299486,
+          "seconds": 0.562
+        },
+        "sizes_bytes": {
+          "public": 718951431,
+          "generated": 437399635,
+          ".nift": 56257077
+        },
+        "public_files": 100023,
+        "context_files": 100017,
+        "verification_quick": {
+          "ok": true,
+          "errors": [],
+          "error_count": 0,
+          "seconds": 14.337,
+          "meta": {
+            "routes": 100000,
+            "families": {
+              "artefacts": 1,
+              "indexlots": 11958,
+              "specimens": 88041
+            },
+            "mode": "faithful"
+          },
+          "checks": {
+            "raw": {
+              "snapshot_total": null,
+              "families": {
+                "specimens": null,
+                "indexlots": null,
+                "artefacts": null
+              }
+            },
+            "tracked_pages": 100016,
+            "routes": {
+              "total": 100016,
+              "families": {
+                "specimens": 88041,
+                "indexlots": 11958,
+                "artefacts": 1,
+                "pages": 16
+              },
+              "duplicate_ids": 0
+            },
+            "deep_sample": {
+              "checked": 25,
+              "missing_fields": 0,
+              "title_mismatches": 0,
+              "notice_missing": 0,
+              "remote_media": 0,
+              "bad_pages": 0
+            },
+            "search_db": {
+              "bytes": 77180928,
+              "records": 100000,
+              "families": {
+                "artefacts": 1,
+                "indexlots": 11958,
+                "specimens": 88041
+              },
+              "fts_rows": 100000,
+              "integrity": "ok",
+              "sample_query": "BM000965149"
+            },
+            "sitemaps": {
+              "urls": 100016,
+              "sitemap_files": 3,
+              "index_bytes": 344,
+              "total_bytes": 299486,
+              "seconds": 0.562
+            }
+          }
+        },
+        "parity": {
+          "ok": true,
+          "errors": [],
+          "error_count": 0,
+          "checked": 17,
+          "missing_field_occurrences": 0,
+          "families": {
+            "specimens": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            },
+            "indexlots": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            },
+            "artefacts": {
+              "checked": 1,
+              "missing_fields": 0,
+              "examples": []
+            }
+          },
+          "seconds": 1.57
+        },
+        "df_inodes": "Filesystem       Inodes  IUsed    IFree IUse% Mounted on\n/dev/sda       20775168 320588 20454580    2% /\n",
+        "df": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda        315G  5.0G  294G   2% /\n"
+      },
+      "500000": {
+        "mode": "faithful",
+        "limit": 500000,
+        "prepare_time": {
+          "wall_s": 38.9,
+          "max_rss_mib": 683.613
+        },
+        "nift_build_time": {
+          "wall_s": 231.15,
+          "max_rss_mib": 604.551
+        },
+        "search_time": {
+          "wall_s": 22.09,
+          "max_rss_mib": 244.941
+        },
+        "noop_runs": [
+          {
+            "wall_s": 1.91,
+            "max_rss_mib": 267.648
+          },
+          {
+            "wall_s": 1.87,
+            "max_rss_mib": 268.121
+          },
+          {
+            "wall_s": 1.9,
+            "max_rss_mib": 268.129
+          }
+        ],
+        "noop_warmup": {
+          "wall_s": 2.13,
+          "max_rss_mib": 268.211
+        },
+        "incremental_update": {
+          "wall_s": 2.98,
+          "max_rss_mib": 346.586
+        },
+        "incremental_revert": {
+          "wall_s": 3.13,
+          "max_rss_mib": 346.668
+        },
+        "prepare_report": {
+          "context_bytes": 1378872189,
+          "departments": {
+            "Artefacts": 2,
+            "Botany": 55106,
+            "Entomology": 345167,
+            "Index Lots": 59793,
+            "Mineralogy": 5888,
+            "Palaeontology": 15167,
+            "Zoology": 18877
+          },
+          "engine": "go",
+          "families": {
+            "artefacts": 2,
+            "indexlots": 59793,
+            "specimens": 440205
+          },
+          "limit": 500000,
+          "mode": "faithful",
+          "raw": "/root/data/nhm/raw",
+          "routes": 500016,
+          "search_bytes": 373912169,
+          "seconds": 38.309,
+          "workers": 4
+        },
+        "prepare_meta": {
+          "engine": "go",
+          "mode": "faithful",
+          "seconds": 38.309,
+          "routes": 500016,
+          "records": 500000,
+          "families": {
+            "artefacts": 2,
+            "indexlots": 59793,
+            "specimens": 440205
+          },
+          "departments": {
+            "Artefacts": 2,
+            "Botany": 55106,
+            "Entomology": 345167,
+            "Index Lots": 59793,
+            "Mineralogy": 5888,
+            "Palaeontology": 15167,
+            "Zoology": 18877
+          },
+          "context_bytes": 1378872189,
+          "search_bytes": 373912169,
+          "workers": 4,
+          "limit": 500000,
+          "generated": "2026-12-23T17:50:07Z"
+        },
+        "search_report": {
+          "database": "/root/stages/faithful-500000/generated/search.sqlite",
+          "bytes": 377446400,
+          "records": 500000,
+          "families": {
+            "specimens": 440205,
+            "indexlots": 59793,
+            "artefacts": 2
+          },
+          "seconds": 21.973,
+          "schema": "records + contentless FTS5 (contentless_delete=1) + facet table"
+        },
+        "sitemap_report": {
+          "urls": 500016,
+          "sitemap_files": 11,
+          "index_bytes": 936,
+          "total_bytes": 1497071,
+          "seconds": 2.301
+        },
+        "sizes_bytes": {
+          "public": 3695905657,
+          "generated": 2254205645,
+          ".nift": 281237903
+        },
+        "public_files": 500031,
+        "context_files": 500017,
+        "verification_quick": {
+          "ok": true,
+          "errors": [],
+          "error_count": 0,
+          "seconds": 30.43,
+          "meta": {
+            "routes": 500000,
+            "families": {
+              "artefacts": 2,
+              "indexlots": 59793,
+              "specimens": 440205
+            },
+            "mode": "faithful"
+          },
+          "checks": {
+            "raw": {
+              "snapshot_total": null,
+              "families": {
+                "specimens": null,
+                "indexlots": null,
+                "artefacts": null
+              }
+            },
+            "tracked_pages": 500016,
+            "routes": {
+              "total": 500016,
+              "families": {
+                "specimens": 440205,
+                "indexlots": 59793,
+                "artefacts": 2,
+                "pages": 16
+              },
+              "duplicate_ids": 0
+            },
+            "deep_sample": {
+              "checked": 26,
+              "missing_fields": 0,
+              "title_mismatches": 0,
+              "notice_missing": 0,
+              "remote_media": 0,
+              "bad_pages": 0
+            },
+            "search_db": {
+              "bytes": 377446400,
+              "records": 500000,
+              "families": {
+                "artefacts": 2,
+                "indexlots": 59793,
+                "specimens": 440205
+              },
+              "fts_rows": 500000,
+              "integrity": "ok",
+              "sample_query": "BM000965149"
+            },
+            "sitemaps": {
+              "urls": 500016,
+              "sitemap_files": 11,
+              "index_bytes": 936,
+              "total_bytes": 1497071,
+              "seconds": 2.301
+            }
+          }
+        },
+        "parity": {
+          "ok": true,
+          "errors": [],
+          "error_count": 0,
+          "checked": 18,
+          "missing_field_occurrences": 0,
+          "families": {
+            "specimens": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            },
+            "indexlots": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            },
+            "artefacts": {
+              "checked": 2,
+              "missing_fields": 0,
+              "examples": []
+            }
+          },
+          "seconds": 8.886
+        },
+        "df_inodes": "Filesystem       Inodes   IUsed    IFree IUse% Mounted on\n/dev/sda       20775168 1121896 19653272    6% /\n",
+        "df": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda        315G   11G  288G   4% /\n"
+      },
+      "1000000": {
+        "mode": "faithful",
+        "limit": 1000000,
+        "prepare_time": {
+          "wall_s": 62.77,
+          "max_rss_mib": 640.535
+        },
+        "nift_build_time": {
+          "wall_s": 421.3,
+          "max_rss_mib": 1203.02
+        },
+        "search_time": {
+          "wall_s": 43.34,
+          "max_rss_mib": 245.207
+        },
+        "noop_runs": [
+          {
+            "wall_s": 3.93,
+            "max_rss_mib": 527.316
+          },
+          {
+            "wall_s": 3.75,
+            "max_rss_mib": 527.059
+          },
+          {
+            "wall_s": 4.04,
+            "max_rss_mib": 527.02
+          }
+        ],
+        "noop_warmup": {
+          "wall_s": 4.81,
+          "max_rss_mib": 527.035
+        },
+        "incremental_update": {
+          "wall_s": 5.99,
+          "max_rss_mib": 681.867
+        },
+        "incremental_revert": {
+          "wall_s": 5.97,
+          "max_rss_mib": 681.773
+        },
+        "prepare_report": {
+          "context_bytes": 2685031191,
+          "departments": {
+            "Artefacts": 5,
+            "Botany": 192842,
+            "Entomology": 571812,
+            "Index Lots": 119585,
+            "Mineralogy": 24874,
+            "Palaeontology": 34198,
+            "Zoology": 56684
+          },
+          "engine": "go",
+          "families": {
+            "artefacts": 5,
+            "indexlots": 119585,
+            "specimens": 880410
+          },
+          "limit": 1000000,
+          "mode": "faithful",
+          "raw": "/root/data/nhm/raw",
+          "routes": 1000016,
+          "search_bytes": 736485086,
+          "seconds": 62.135,
+          "workers": 4
+        },
+        "prepare_meta": {
+          "engine": "go",
+          "mode": "faithful",
+          "seconds": 62.135,
+          "routes": 1000016,
+          "records": 1000000,
+          "families": {
+            "artefacts": 5,
+            "indexlots": 119585,
+            "specimens": 880410
+          },
+          "departments": {
+            "Artefacts": 5,
+            "Botany": 192842,
+            "Entomology": 571812,
+            "Index Lots": 119585,
+            "Mineralogy": 24874,
+            "Palaeontology": 34198,
+            "Zoology": 56684
+          },
+          "context_bytes": 2685031191,
+          "search_bytes": 736485086,
+          "workers": 4,
+          "limit": 1000000,
+          "generated": "2026-12-23T17:57:10Z"
+        },
+        "search_report": {
+          "database": "/root/stages/faithful-1000000/generated/search.sqlite",
+          "bytes": 743530496,
+          "records": 1000000,
+          "families": {
+            "specimens": 880410,
+            "indexlots": 119585,
+            "artefacts": 5
+          },
+          "seconds": 43.251,
+          "schema": "records + contentless FTS5 (contentless_delete=1) + facet table"
+        },
+        "sitemap_report": {
+          "urls": 1000016,
+          "sitemap_files": 21,
+          "index_bytes": 1676,
+          "total_bytes": 3001896,
+          "seconds": 4.405
+        },
+        "sizes_bytes": {
+          "public": 7277051022,
+          "generated": 4412804702,
+          ".nift": 562369331
+        },
+        "public_files": 1000041,
+        "context_files": 1000017,
+        "verification_quick": {
+          "ok": true,
+          "errors": [],
+          "error_count": 0,
+          "seconds": 45.195,
+          "meta": {
+            "routes": 1000000,
+            "families": {
+              "artefacts": 5,
+              "indexlots": 119585,
+              "specimens": 880410
+            },
+            "mode": "faithful"
+          },
+          "checks": {
+            "raw": {
+              "snapshot_total": null,
+              "families": {
+                "specimens": null,
+                "indexlots": null,
+                "artefacts": null
+              }
+            },
+            "tracked_pages": 1000016,
+            "routes": {
+              "total": 1000016,
+              "families": {
+                "specimens": 880410,
+                "indexlots": 119585,
+                "artefacts": 5,
+                "pages": 16
+              },
+              "duplicate_ids": 0
+            },
+            "deep_sample": {
+              "checked": 29,
+              "missing_fields": 0,
+              "title_mismatches": 0,
+              "notice_missing": 0,
+              "remote_media": 0,
+              "bad_pages": 0
+            },
+            "search_db": {
+              "bytes": 743530496,
+              "records": 1000000,
+              "families": {
+                "artefacts": 5,
+                "indexlots": 119585,
+                "specimens": 880410
+              },
+              "fts_rows": 1000000,
+              "integrity": "ok",
+              "sample_query": "BM000965149"
+            },
+            "sitemaps": {
+              "urls": 1000016,
+              "sitemap_files": 21,
+              "index_bytes": 1676,
+              "total_bytes": 3001896,
+              "seconds": 4.405
+            }
+          }
+        },
+        "parity": {
+          "ok": true,
+          "errors": [],
+          "error_count": 0,
+          "checked": 21,
+          "missing_field_occurrences": 0,
+          "families": {
+            "specimens": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            },
+            "indexlots": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            },
+            "artefacts": {
+              "checked": 5,
+              "missing_fields": 0,
+              "examples": []
+            }
+          },
+          "seconds": 17.956
+        },
+        "df_inodes": "Filesystem       Inodes   IUsed    IFree IUse% Mounted on\n/dev/sda       20775168 2179519 18595649   11% /\n",
+        "df": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda        315G   21G  279G   7% /\n"
+      },
+      "2000000": {
+        "mode": "faithful",
+        "limit": 2000000,
+        "prepare_time": {
+          "wall_s": 126.95,
+          "max_rss_mib": 831.465
+        },
+        "nift_build_time": {
+          "wall_s": 937.28,
+          "max_rss_mib": 2395.059
+        },
+        "search_time": {
+          "wall_s": 89.85,
+          "max_rss_mib": 245.207
+        },
+        "noop_runs": [
+          {
+            "wall_s": 7.89,
+            "max_rss_mib": 1044.41
+          },
+          {
+            "wall_s": 7.61,
+            "max_rss_mib": 1044.48
+          },
+          {
+            "wall_s": 7.62,
+            "max_rss_mib": 1044.273
+          }
+        ],
+        "noop_warmup": {
+          "wall_s": 9.8,
+          "max_rss_mib": 1044.426
+        },
+        "incremental_update": {
+          "wall_s": 11.69,
+          "max_rss_mib": 1351.711
+        },
+        "incremental_revert": {
+          "wall_s": 11.98,
+          "max_rss_mib": 1351.926
+        },
+        "prepare_report": {
+          "context_bytes": 5425948679,
+          "departments": {
+            "Artefacts": 9,
+            "Botany": 262758,
+            "Entomology": 813445,
+            "Index Lots": 239170,
+            "Mineralogy": 160119,
+            "Palaeontology": 284757,
+            "Zoology": 239742
+          },
+          "engine": "go",
+          "families": {
+            "artefacts": 9,
+            "indexlots": 239170,
+            "specimens": 1760821
+          },
+          "limit": 2000000,
+          "mode": "faithful",
+          "raw": "/root/data/nhm/raw",
+          "routes": 2000016,
+          "search_bytes": 1459608810,
+          "seconds": 126.115,
+          "workers": 4
+        },
+        "prepare_meta": {
+          "engine": "go",
+          "mode": "faithful",
+          "seconds": 126.115,
+          "routes": 2000016,
+          "records": 2000000,
+          "families": {
+            "artefacts": 9,
+            "indexlots": 239170,
+            "specimens": 1760821
+          },
+          "departments": {
+            "Artefacts": 9,
+            "Botany": 262758,
+            "Entomology": 813445,
+            "Index Lots": 239170,
+            "Mineralogy": 160119,
+            "Palaeontology": 284757,
+            "Zoology": 239742
+          },
+          "context_bytes": 5425948679,
+          "search_bytes": 1459608810,
+          "workers": 4,
+          "limit": 2000000,
+          "generated": "2026-12-23T18:12:56Z"
+        },
+        "search_report": {
+          "database": "/root/stages/faithful-2000000/generated/search.sqlite",
+          "bytes": 1481842688,
+          "records": 2000000,
+          "families": {
+            "specimens": 1760821,
+            "indexlots": 239170,
+            "artefacts": 9
+          },
+          "seconds": 89.768,
+          "schema": "records + contentless FTS5 (contentless_delete=1) + facet table"
+        },
+        "sitemap_report": {
+          "urls": 2000016,
+          "sitemap_files": 41,
+          "index_bytes": 3156,
+          "total_bytes": 5981635,
+          "seconds": 8.833
+        },
+        "sizes_bytes": {
+          "public": 14578350539,
+          "generated": 8860643572,
+          ".nift": 1122005683
+        },
+        "public_files": 2000061,
+        "context_files": 2000017,
+        "verification_quick": {
+          "ok": true,
+          "errors": [],
+          "error_count": 0,
+          "seconds": 117.688,
+          "meta": {
+            "routes": 2000000,
+            "families": {
+              "artefacts": 9,
+              "indexlots": 239170,
+              "specimens": 1760821
+            },
+            "mode": "faithful"
+          },
+          "checks": {
+            "raw": {
+              "snapshot_total": null,
+              "families": {
+                "specimens": null,
+                "indexlots": null,
+                "artefacts": null
+              }
+            },
+            "tracked_pages": 2000016,
+            "routes": {
+              "total": 2000016,
+              "families": {
+                "specimens": 1760821,
+                "indexlots": 239170,
+                "artefacts": 9,
+                "pages": 16
+              },
+              "duplicate_ids": 0
+            },
+            "deep_sample": {
+              "checked": 33,
+              "missing_fields": 0,
+              "title_mismatches": 0,
+              "notice_missing": 0,
+              "remote_media": 0,
+              "bad_pages": 0
+            },
+            "search_db": {
+              "bytes": 1481842688,
+              "records": 2000000,
+              "families": {
+                "artefacts": 9,
+                "indexlots": 239170,
+                "specimens": 1760821
+              },
+              "fts_rows": 2000000,
+              "integrity": "ok",
+              "sample_query": "BM000965149"
+            },
+            "sitemaps": {
+              "urls": 2000016,
+              "sitemap_files": 41,
+              "index_bytes": 3156,
+              "total_bytes": 5981635,
+              "seconds": 8.833
+            }
+          }
+        },
+        "parity": {
+          "ok": true,
+          "errors": [],
+          "error_count": 0,
+          "checked": 24,
+          "missing_field_occurrences": 0,
+          "families": {
+            "specimens": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            },
+            "indexlots": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            },
+            "artefacts": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            }
+          },
+          "seconds": 38.753
+        },
+        "df_inodes": "Filesystem       Inodes   IUsed    IFree IUse% Mounted on\n/dev/sda       20775168 4181665 16593503   21% /\n",
+        "df": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda        315G   36G  264G  12% /\n"
+      },
+      "0": {
+        "mode": "faithful",
+        "limit": 0,
+        "prepare_time": {
+          "wall_s": 510.84,
+          "max_rss_mib": 984.93
+        },
+        "nift_build_time": {
+          "wall_s": 3450.33,
+          "max_rss_mib": 8748.871
+        },
+        "search_time": {
+          "wall_s": 338.83,
+          "max_rss_mib": 245.301
+        },
+        "noop_runs": [
+          {
+            "wall_s": 78.14,
+            "max_rss_mib": 3722.547
+          },
+          {
+            "wall_s": 81.51,
+            "max_rss_mib": 3732.805
+          },
+          {
+            "wall_s": 80.9,
+            "max_rss_mib": 3733.121
+          }
+        ],
+        "noop_warmup": {
+          "wall_s": 68.43,
+          "max_rss_mib": 3731.848
+        },
+        "incremental_update": {
+          "wall_s": 103.5,
+          "max_rss_mib": 4834.262
+        },
+        "incremental_revert": {
+          "wall_s": 104.27,
+          "max_rss_mib": 4835.145
+        },
+        "prepare_report": {
+          "context_bytes": 19861637779,
+          "departments": {
+            "Artefacts": 33,
+            "Botany": 1247272,
+            "Entomology": 2743310,
+            "Index Lots": 861584,
+            "Mineralogy": 377401,
+            "Palaeontology": 633355,
+            "Zoology": 1341836
+          },
+          "engine": "go",
+          "families": {
+            "artefacts": 33,
+            "indexlots": 861584,
+            "specimens": 6343174
+          },
+          "limit": 0,
+          "mode": "faithful",
+          "raw": "/root/data/nhm/raw",
+          "routes": 7204807,
+          "search_bytes": 5197564806,
+          "seconds": 510.354,
+          "workers": 4
+        },
+        "prepare_meta": {
+          "engine": "go",
+          "mode": "faithful",
+          "seconds": 510.354,
+          "routes": 7204807,
+          "records": 7204791,
+          "families": {
+            "artefacts": 33,
+            "indexlots": 861584,
+            "specimens": 6343174
+          },
+          "departments": {
+            "Artefacts": 33,
+            "Botany": 1247272,
+            "Entomology": 2743310,
+            "Index Lots": 861584,
+            "Mineralogy": 377401,
+            "Palaeontology": 633355,
+            "Zoology": 1341836
+          },
+          "context_bytes": 19861637779,
+          "search_bytes": 5197564806,
+          "workers": 4,
+          "limit": 0,
+          "generated": "2026-12-23T19:13:13Z"
+        },
+        "search_report": {
+          "database": "/root/stages/faithful-0/generated/search.sqlite",
+          "bytes": 5294518272,
+          "records": 7204791,
+          "families": {
+            "specimens": 6343174,
+            "indexlots": 861584,
+            "artefacts": 33
+          },
+          "seconds": 338.658,
+          "schema": "records + contentless FTS5 (contentless_delete=1) + facet table"
+        },
+        "sitemap_report": {
+          "urls": 7204807,
+          "sitemap_files": 145,
+          "index_bytes": 10852,
+          "total_bytes": 21468369,
+          "seconds": 31.564
+        },
+        "sizes_bytes": {
+          "public": 53066288344,
+          "generated": 32121508966,
+          ".nift": 4028506917
+        },
+        "public_files": 7204956,
+        "context_files": 7204808,
+        "verification_quick": {
+          "ok": true,
+          "errors": [],
+          "error_count": 0,
+          "seconds": 425.913,
+          "meta": {
+            "routes": 7204791,
+            "families": {
+              "artefacts": 33,
+              "indexlots": 861584,
+              "specimens": 6343174
+            },
+            "mode": "faithful"
+          },
+          "checks": {
+            "raw": {
+              "snapshot_total": null,
+              "families": {
+                "specimens": null,
+                "indexlots": null,
+                "artefacts": null
+              }
+            },
+            "tracked_pages": 7204807,
+            "routes": {
+              "total": 7204807,
+              "families": {
+                "specimens": 6343174,
+                "indexlots": 861584,
+                "artefacts": 33,
+                "pages": 16
+              },
+              "duplicate_ids": 0
+            },
+            "deep_sample": {
+              "checked": 36,
+              "missing_fields": 0,
+              "title_mismatches": 0,
+              "notice_missing": 0,
+              "remote_media": 0,
+              "bad_pages": 0
+            },
+            "search_db": {
+              "bytes": 5294518272,
+              "records": 7204791,
+              "families": {
+                "artefacts": 33,
+                "indexlots": 861584,
+                "specimens": 6343174
+              },
+              "fts_rows": 7204791,
+              "integrity": "ok",
+              "sample_query": "BM000965149"
+            },
+            "sitemaps": {
+              "urls": 7204807,
+              "sitemap_files": 145,
+              "index_bytes": 10852,
+              "total_bytes": 21468369,
+              "seconds": 31.564
+            }
+          }
+        },
+        "parity": {
+          "ok": true,
+          "errors": [],
+          "error_count": 0,
+          "checked": 24,
+          "missing_field_occurrences": 0,
+          "families": {
+            "specimens": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            },
+            "indexlots": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            },
+            "artefacts": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            }
+          },
+          "seconds": 147.027
+        },
+        "df_inodes": "Filesystem       Inodes    IUsed   IFree IUse% Mounted on\n/dev/sda       20775168 14594241 6180927   71% /\n",
+        "df": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda        315G  112G  187G  38% /\n"
+      }
+    },
+    "agent": {
+      "0": {
+        "mode": "agent",
+        "limit": 0,
+        "prepare_time": {
+          "wall_s": 499.37,
+          "max_rss_mib": 1012.992
+        },
+        "nift_build_time": {
+          "wall_s": 1967.97,
+          "max_rss_mib": 4792.957
+        },
+        "search_time": {
+          "wall_s": 319.79,
+          "max_rss_mib": 240.871
+        },
+        "noop_runs": [
+          {
+            "wall_s": 55.71,
+            "max_rss_mib": 2054.027
+          },
+          {
+            "wall_s": 42.84,
+            "max_rss_mib": 2053.969
+          },
+          {
+            "wall_s": 23.18,
+            "max_rss_mib": 2052.469
+          }
+        ],
+        "noop_warmup": {
+          "wall_s": 55.56,
+          "max_rss_mib": 2052.68
+        },
+        "incremental_update": {
+          "wall_s": 41.06,
+          "max_rss_mib": 2604.469
+        },
+        "incremental_revert": {
+          "wall_s": 33.25,
+          "max_rss_mib": 2604.523
+        },
+        "prepare_report": {
+          "context_bytes": 17718913312,
+          "departments": {
+            "Artefacts": 33,
+            "Botany": 1247272,
+            "Entomology": 2743310,
+            "Index Lots": 861584,
+            "Mineralogy": 377401,
+            "Palaeontology": 633355,
+            "Zoology": 1341836
+          },
+          "engine": "go",
+          "families": {
+            "artefacts": 33,
+            "indexlots": 861584,
+            "specimens": 6343174
+          },
+          "limit": 0,
+          "mode": "agent",
+          "raw": "/root/data/nhm/raw",
+          "routes": 7204807,
+          "search_bytes": 4160074902,
+          "seconds": 498.481,
+          "workers": 4
+        },
+        "prepare_meta": {
+          "engine": "go",
+          "mode": "agent",
+          "seconds": 498.481,
+          "routes": 7204807,
+          "records": 7204791,
+          "families": {
+            "artefacts": 33,
+            "indexlots": 861584,
+            "specimens": 6343174
+          },
+          "departments": {
+            "Artefacts": 33,
+            "Botany": 1247272,
+            "Entomology": 2743310,
+            "Index Lots": 861584,
+            "Mineralogy": 377401,
+            "Palaeontology": 633355,
+            "Zoology": 1341836
+          },
+          "context_bytes": 17718913312,
+          "search_bytes": 4160074902,
+          "workers": 4,
+          "limit": 0,
+          "generated": "2026-12-23T21:46:05Z"
+        },
+        "search_report": {
+          "database": "/root/stages/agent-0/generated/search.sqlite",
+          "bytes": 3565867008,
+          "records": 7204791,
+          "families": {
+            "specimens": 6343174,
+            "indexlots": 861584,
+            "artefacts": 33
+          },
+          "seconds": 319.709,
+          "schema": "records + contentless FTS5 (contentless_delete=1) + facet table"
+        },
+        "sitemap_report": {
+          "urls": 7204807,
+          "sitemap_files": 145,
+          "index_bytes": 10852,
+          "total_bytes": 18849696,
+          "seconds": 23.769
+        },
+        "sizes_bytes": {
+          "public": 30826544283,
+          "generated": 26175153340,
+          ".nift": 1859864103
+        },
+        "public_files": 7204956,
+        "context_files": 7204808,
+        "verification_quick": {
+          "ok": true,
+          "errors": [],
+          "error_count": 0,
+          "seconds": 308.32,
+          "meta": {
+            "routes": 7204791,
+            "families": {
+              "artefacts": 33,
+              "indexlots": 861584,
+              "specimens": 6343174
+            },
+            "mode": "agent"
+          },
+          "checks": {
+            "raw": {
+              "snapshot_total": null,
+              "families": {
+                "specimens": null,
+                "indexlots": null,
+                "artefacts": null
+              }
+            },
+            "tracked_pages": 7204807,
+            "routes": {
+              "total": 7204807,
+              "families": {
+                "specimens": 6343174,
+                "indexlots": 861584,
+                "artefacts": 33,
+                "pages": 16
+              },
+              "duplicate_ids": 0
+            },
+            "deep_sample": {
+              "checked": 36,
+              "missing_fields": 0,
+              "title_mismatches": 0,
+              "notice_missing": 0,
+              "remote_media": 0,
+              "bad_pages": 0
+            },
+            "search_db": {
+              "bytes": 3565867008,
+              "records": 7204791,
+              "families": {
+                "artefacts": 33,
+                "indexlots": 861584,
+                "specimens": 6343174
+              },
+              "fts_rows": 7204791,
+              "integrity": "ok",
+              "sample_query": "BM000965149"
+            },
+            "sitemaps": {
+              "urls": 7204807,
+              "sitemap_files": 145,
+              "index_bytes": 10852,
+              "total_bytes": 18849696,
+              "seconds": 23.769
+            }
+          }
+        },
+        "parity": {
+          "ok": true,
+          "errors": [],
+          "error_count": 0,
+          "checked": 24,
+          "missing_field_occurrences": 0,
+          "families": {
+            "specimens": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            },
+            "indexlots": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            },
+            "artefacts": {
+              "checked": 8,
+              "missing_fields": 0,
+              "examples": []
+            }
+          },
+          "seconds": 124.529
+        },
+        "df_inodes": "Filesystem       Inodes    IUsed   IFree IUse% Mounted on\n/dev/sda       20775168 14594301 6180867   71% /\n",
+        "df": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda        315G   89G  211G  30% /\n"
+      }
+    }
+  }
+}

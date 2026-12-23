@@ -1,0 +1,469 @@
+{
+  "full_records": 7204791,
+  "raw_total": 7204791,
+  "inventory": {
+    "specimens": {
+      "raw_records": 6343174,
+      "published_pages": 6343174,
+      "route_prefix": "/dataset/collection-specimens/resource/05ff2255-c38a-40c9-b657-4ccb55ab2feb/record/<id> (faithful) \u00b7 /specimens/<id> (agent)",
+      "licence": "CC0-1.0"
+    },
+    "indexlots": {
+      "raw_records": 861584,
+      "published_pages": 861584,
+      "route_prefix": "/dataset/collection-indexlots/resource/bb909597-dedf-427d-8c04-4c02b3a24db3/record/<id> (faithful) \u00b7 /indexlots/<id> (agent)",
+      "licence": "CC-BY"
+    },
+    "artefacts": {
+      "raw_records": 33,
+      "published_pages": 33,
+      "route_prefix": "/dataset/collection-artefacts/resource/ec61d82a-748d-4b53-8e99-3e708e76bc4d/record/<id> (faithful) \u00b7 /artefacts/<id> (agent)",
+      "licence": "CC-BY"
+    },
+    "unique_ids": 7204791,
+    "overview_pages": 16,
+    "faithful_tracked": 7204807,
+    "agent_tracked": 7204807,
+    "faithful_html": 7204956,
+    "agent_html": 7204956
+  },
+  "serving": {
+    "workloads": [
+      {
+        "name": "Hot specimen record (wrk keep-alive, 100 conn)",
+        "faithful_rps": 70541.5,
+        "faithful_ms": 1.48,
+        "agent_rps": 72692.9,
+        "agent_ms": 1.46,
+        "faithful_detail": {
+          "name": "Hot specimen record (wrk keep-alive)",
+          "method": "wrk",
+          "rps": 70541.52,
+          "latency_mean_ms": 1.48,
+          "p50_ms": 1.11,
+          "p75_ms": 1.94,
+          "p90_ms": 2.93,
+          "p99_ms": 6.39
+        },
+        "agent_detail": {
+          "name": "Hot specimen record (wrk keep-alive)",
+          "method": "wrk",
+          "rps": 72692.9,
+          "latency_mean_ms": 1.46,
+          "p50_ms": 1.08,
+          "p75_ms": 2.01,
+          "p90_ms": 2.93,
+          "p99_ms": 5.41
+        }
+      },
+      {
+        "name": "Mixed 1,000 records (wrk random)",
+        "faithful_rps": 56318.9,
+        "faithful_ms": 0.99,
+        "agent_rps": 68012.7,
+        "agent_ms": 0.95,
+        "faithful_detail": {
+          "name": "Mixed 1,000 records (wrk random)",
+          "method": "wrk",
+          "rps": 56318.93,
+          "latency_mean_ms": 0.99,
+          "p50_ms": 0.599,
+          "p75_ms": 1.27,
+          "p90_ms": 2.19,
+          "p99_ms": 4.86
+        },
+        "agent_detail": {
+          "name": "Mixed 1,000 records (wrk random)",
+          "method": "wrk",
+          "rps": 68012.71,
+          "latency_mean_ms": 0.95,
+          "p50_ms": 0.506,
+          "p75_ms": 1.11,
+          "p90_ms": 2.11,
+          "p99_ms": 7.51
+        }
+      },
+      {
+        "name": "Large working set 500k records (wrk random)",
+        "faithful_rps": 16397.9,
+        "faithful_ms": 5.72,
+        "agent_rps": 16569.5,
+        "agent_ms": 5.62,
+        "faithful_detail": {
+          "name": "Large working set 500k records (wrk random)",
+          "method": "wrk",
+          "rps": 16397.89,
+          "latency_mean_ms": 5.72,
+          "p50_ms": 2.7,
+          "p75_ms": 3.77,
+          "p90_ms": 7.28,
+          "p99_ms": 60.14
+        },
+        "agent_detail": {
+          "name": "Large working set 500k records (wrk random)",
+          "method": "wrk",
+          "rps": 16569.52,
+          "latency_mean_ms": 5.62,
+          "p50_ms": 2.24,
+          "p75_ms": 4.38,
+          "p90_ms": 9.73,
+          "p99_ms": 59.72
+        }
+      },
+      {
+        "name": "Search API hot query (ab, 20 conn)",
+        "faithful_rps": 1401.8,
+        "faithful_ms": 14.27,
+        "agent_rps": 1543.4,
+        "agent_ms": 12.96,
+        "faithful_detail": {
+          "name": "Search API hot query (ab, 20 conn)",
+          "method": "ab",
+          "rps": 1401.76,
+          "mean_ms": 14.268,
+          "failed": 0
+        },
+        "agent_detail": {
+          "name": "Search API hot query (ab, 20 conn)",
+          "method": "ab",
+          "rps": 1543.38,
+          "mean_ms": 12.959,
+          "failed": 0
+        }
+      },
+      {
+        "name": "Search API varied queries (wrk keep-alive)",
+        "faithful_rps": null,
+        "faithful_ms": null,
+        "agent_rps": 4688.2,
+        "agent_ms": 60.89,
+        "faithful_detail": {
+          "name": "Search API varied queries (wrk keep-alive)",
+          "method": "wrk",
+          "rps": 1.1,
+          "latency_mean_ms": 226.05,
+          "p50_ms": 227.7,
+          "p75_ms": 227.76,
+          "p90_ms": 227.76,
+          "p99_ms": 227.76,
+          "socket_errors": "connect 0, read 0, write 0, timeout 7"
+        },
+        "agent_detail": {
+          "name": "Search API varied queries (wrk keep-alive)",
+          "method": "wrk",
+          "rps": 4688.25,
+          "latency_mean_ms": 60.89,
+          "p50_ms": 3.69,
+          "p75_ms": 5.92,
+          "p90_ms": 75.13,
+          "p99_ms": 1040.0
+        }
+      }
+    ],
+    "idle_faithful": {
+      "processes": "68457 21944 python3 /root/stages/faithful-0/scripts/search_server.py --port 8090 --db /root/stages/faithful-0/generated/search.sqlite\n  68479  4020 nginx: worker process\n  68480  3984 nginx: worker process\n  68481  4044 nginx: worker process\n  68482  4040 nginx: worker process\n  68483  3988 nginx: worker process\n  68484  4048 nginx: worker process",
+      "nginx_worker_rss_kib": 24124,
+      "search_rss_kib": 21944
+    },
+    "idle_agent": {
+      "processes": "85181 22224 python3 /root/stages/agent-0/scripts/search_server.py --port 8090 --db /root/stages/agent-0/generated/search.sqlite\n  85203  4504 nginx: worker process\n  85204  4500 nginx: worker process\n  85205  4500 nginx: worker process\n  85207  4504 nginx: worker process\n  85208  4504 nginx: worker process\n  85209  4444 nginx: worker process",
+      "nginx_worker_rss_kib": 26956,
+      "search_rss_kib": 22224
+    },
+    "post_faithful": {
+      "processes": "68457 792260 python3 /root/stages/faithful-0/scripts/search_server.py --port 8090 --db /root/stages/faithful-0/generated/search.sqlite\n  68479  4824 nginx: worker process\n  68480  4820 nginx: worker process\n  68481  4772 nginx: worker process\n  68482  4892 nginx: worker process\n  68483  4836 nginx: worker process\n  68484  4860 nginx: worker process",
+      "nginx_worker_rss_kib": 29004,
+      "search_rss_kib": 792260
+    },
+    "post_agent": {
+      "processes": "85181 268292 python3 /root/stages/agent-0/scripts/search_server.py --port 8090 --db /root/stages/agent-0/generated/search.sqlite\n  85203  5440 nginx: worker process\n  85204  5444 nginx: worker process\n  85205  5492 nginx: worker process\n  85207  5512 nginx: worker process\n  85208  5496 nginx: worker process\n  85209  5496 nginx: worker process",
+      "nginx_worker_rss_kib": 32880,
+      "search_rss_kib": 268292
+    }
+  },
+  "incremental": {
+    "one": {
+      "faithful_total_s": 97.385,
+      "agent_total_s": 68.801,
+      "classification": "full-scale measured"
+    },
+    "ten": {
+      "faithful_total_s": 101.713,
+      "agent_total_s": 75.225,
+      "classification": "full-scale cumulative batch (faithful step +9 records; agent step +9; timings include fixed metadata scan)"
+    },
+    "hundred": {
+      "faithful_total_s": 102.249,
+      "agent_total_s": 58.472,
+      "classification": "full-scale cumulative batch (faithful step +90 records; agent step +90; timings include fixed metadata scan)"
+    },
+    "thousand": {
+      "faithful_total_s": 108.339,
+      "agent_total_s": 38.773,
+      "classification": "full-scale cumulative batch (faithful step +900 records; agent step +900; timings include fixed metadata scan)"
+    },
+    "add": {
+      "faithful_total_s": 145.854,
+      "agent_total_s": 55.353,
+      "classification": "full-scale measured"
+    },
+    "delete": {
+      "faithful_total_s": 165.929,
+      "agent_total_s": 94.013,
+      "classification": "full-scale measured"
+    },
+    "name": {
+      "faithful_total_s": 105.258,
+      "agent_total_s": 39.148,
+      "classification": "full-scale measured"
+    },
+    "taxonomy": {
+      "faithful_total_s": 105.073,
+      "agent_total_s": 33.759,
+      "classification": "full-scale measured"
+    },
+    "search": {
+      "faithful_total_s": 0.104,
+      "agent_total_s": 0.094,
+      "classification": "full-scale measured; search-stage seconds of single-record edit"
+    },
+    "snapshot": {
+      "faithful_total_s": 108.339,
+      "agent_total_s": 38.773,
+      "classification": "full-scale proxy: 1,000 record corrections; upstream re-acquisition separate"
+    },
+    "noop": {
+      "faithful_total_s": 80.9,
+      "agent_total_s": 42.84,
+      "classification": "full-scale measured warm Nift no-op (median of 3)"
+    },
+    "template": {
+      "faithful_total_s": 32.974,
+      "agent_total_s": 18.253,
+      "classification": "measured at 100,000 pages: all record pages invalidated by Nift build"
+    },
+    "css": {
+      "faithful_total_s": 42.365,
+      "agent_total_s": 23.193,
+      "classification": "normal Nift build does not rebuild pages on CSS change; forced --all timings shown"
+    }
+  },
+  "scenarios": {
+    "one": {
+      "faithful_total_s": 97.385,
+      "agent_total_s": 68.801,
+      "classification": "full-scale measured"
+    },
+    "ten": {
+      "faithful_total_s": 101.713,
+      "agent_total_s": 75.225,
+      "classification": "full-scale cumulative batch (faithful step +9 records; agent step +9; timings include fixed metadata scan)"
+    },
+    "hundred": {
+      "faithful_total_s": 102.249,
+      "agent_total_s": 58.472,
+      "classification": "full-scale cumulative batch (faithful step +90 records; agent step +90; timings include fixed metadata scan)"
+    },
+    "thousand": {
+      "faithful_total_s": 108.339,
+      "agent_total_s": 38.773,
+      "classification": "full-scale cumulative batch (faithful step +900 records; agent step +900; timings include fixed metadata scan)"
+    },
+    "add": {
+      "faithful_total_s": 145.854,
+      "agent_total_s": 55.353,
+      "classification": "full-scale measured"
+    },
+    "delete": {
+      "faithful_total_s": 165.929,
+      "agent_total_s": 94.013,
+      "classification": "full-scale measured"
+    },
+    "name": {
+      "faithful_total_s": 105.258,
+      "agent_total_s": 39.148,
+      "classification": "full-scale measured"
+    },
+    "taxonomy": {
+      "faithful_total_s": 105.073,
+      "agent_total_s": 33.759,
+      "classification": "full-scale measured"
+    },
+    "search": {
+      "faithful_total_s": 0.104,
+      "agent_total_s": 0.094,
+      "classification": "full-scale measured; search-stage seconds of single-record edit"
+    },
+    "snapshot": {
+      "faithful_total_s": 108.339,
+      "agent_total_s": 38.773,
+      "classification": "full-scale proxy: 1,000 record corrections; upstream re-acquisition separate"
+    },
+    "noop": {
+      "faithful_total_s": 80.9,
+      "agent_total_s": 42.84,
+      "classification": "full-scale measured warm Nift no-op (median of 3)"
+    },
+    "template": {
+      "faithful_total_s": 32.974,
+      "agent_total_s": 18.253,
+      "classification": "measured at 100,000 pages: all record pages invalidated by Nift build"
+    },
+    "css": {
+      "faithful_total_s": 42.365,
+      "agent_total_s": 23.193,
+      "classification": "normal Nift build does not rebuild pages on CSS change; forced --all timings shown"
+    }
+  },
+  "modes": {
+    "modified": {
+      "noop_s": 0.423,
+      "single_edit_s": 0.805,
+      "classification": "measured at 100k pages; faithful / agent no-op 0.423 / 0.325 s, edit 0.805 / 0.645 s"
+    },
+    "hash": {
+      "noop_s": 5.58,
+      "single_edit_s": 5.922,
+      "classification": "measured at 100k pages; faithful / agent no-op 5.58 / 5.456 s, edit 5.922 / 5.454 s"
+    },
+    "hybrid": {
+      "noop_s": 5.67,
+      "single_edit_s": 6.279,
+      "classification": "measured at 100k pages; faithful / agent no-op 5.67 / 5.062 s, edit 6.279 / 5.153 s"
+    }
+  },
+  "recovery_text": "At 100k pages, killing a dirty build and rerunning completed in 43.836 s faithful / 22.856 s agent with no missing sampled outputs; corrupted consolidated metadata was detected and rebuilt safely (37.383 / 17.647 s). Copying the project tree to a new path and touching all context mtimes in hybrid mode triggered a full rebuild (53.407 / 31.552 s), not a free no-op: preserve timestamps or use a small portable cache only after testing; hybrid is a candidate production default, not an unconditional portability guarantee in this setup.",
+  "verification": {
+    "summary": "PASS \u00b7 full corpus routes + search verified in both migrations",
+    "existence": "full-corpus routes 7,204,807 each; contexts 7,204,808 and public files 7,204,956 each; duplicate route ids 0",
+    "parity": "faithful 133 sampled records / 0 missing fields; agent 133 / 0",
+    "media": "101 raw pages / 133 records sampled across families: 0 media elements, 0 notice misses, 0 context/output misses; templates/CSS audited to contain no media or remote media URLs",
+    "incremental": "full-scale no-op and cumulative 1/10/100/1,000 edit batches, name/taxonomy changes, add/delete/revert; 100k template/CSS invalidation, modes, cache portability, kill-recovery and metadata-corruption recovery exercised",
+    "faithful_result": "ok=True \u00b7 routes 7204807 (duplicate ids 0) \u00b7 deep sample 133 records across 101 raw pages, missing fields 0, HTML failures 0 \u00b7 search rows 7204791 integrity ok",
+    "agent_result": "ok=True \u00b7 routes 7204807 (duplicate ids 0) \u00b7 deep sample 133 records across 101 raw pages, missing fields 0, HTML failures 0 \u00b7 search rows 7204791 integrity ok",
+    "faithful_parity": "133 records across 101 sampled raw pages; missing field occurrences 0; ok=True",
+    "agent_parity": "133 records across 101 sampled raw pages; missing field occurrences 0; ok=True",
+    "faithful_ids": "duplicate route ids 0; route count 7,204,807; context files 7,204,808; tracked count 7,204,807",
+    "agent_ids": "duplicate route ids 0; route count 7,204,807; context files 7,204,808; tracked count 7,204,807",
+    "unicode": "source text rendered through escaped context output; sampled Unicode, punctuation and arbitrary source text checked in context/HTML parity (0 failures)",
+    "incremental_equality": "affected output bytes and search rows/facets restored exactly after update/revert; add/delete restored counts and facets; 100k clean/recovery checks passed"
+  },
+  "deployment": {
+    "one_record": "6485.8 bytes average HTML (one file + optional search row; faithful/agent page sizes vary)",
+    "thousand_records": "6485771.0 bytes approximate for 1,000 records (1,000 HTML files; ~3739913.0 bytes agent)",
+    "template_change": "all record HTML pages invalidated: full public tree 53066288344 / 30826544283 bytes; measured at 100k pages: template rebuild 32.974 s faithful / 18.253 s agent",
+    "full_snapshot": "53066288344 bytes faithful public tree; 30826544283 bytes agent",
+    "sitemaps": "faithful 145 files / 7204807 URLs / 21468369 gzip bytes; agent 145 files / 7204807 URLs / 18849696 gzip bytes"
+  },
+  "search": {
+    "faithful_rps": "1,401.8 req/s (hot repeated query, ab through nginx); varied broad-query sweep timed out under 2s client timeout in the faithful run",
+    "agent_rps": "4,688.2 req/s varied specific-query wrk keep-alive (1,543.4 req/s hot ab)",
+    "queries_note": "Scientific-name, catalogue-number, occurrence-ID, department/collection/country and facet queries were checked against SQLite FTS5. Agent full-build varied-query throughput measured 4,688.2 req/s (p50 3.7 ms, p99 1,040 ms; uncached broad terms dominate tail); separate single-request broad queries: Coleoptera: 1.303 s; Botany: 2.641 s; Kenya: 0.282 s. The faithful full run's varied sweep hit wrk timeouts on broad terms (same schema/service), while its hot query measured 1,401.8 req/s."
+  },
+  "upstream": {
+    "ckan_version": "2.9.9.3",
+    "extensions_observed": [
+      "nhm",
+      "pdf_view",
+      "graph",
+      "recline_grid_view",
+      "video",
+      "gallery",
+      "gallery_image",
+      "gallery_iiif",
+      "list",
+      "sketchfab",
+      "versioned_tiledmap",
+      "gbif",
+      "userdatasets",
+      "status",
+      "contact",
+      "doi",
+      "query_dois",
+      "iiif",
+      "stats",
+      "statistics",
+      "ldap",
+      "dcat",
+      "versioned_datastore",
+      "attribution",
+      "webview",
+      "image_view",
+      "text_view"
+    ],
+    "pinned_sources": {
+      "ckanext-nhm": "https://github.com/NaturalHistoryMuseum/ckanext-nhm @ 151962a41d3895c36e70c2cd2eb87bdf0e1d4482 (7.8.7)",
+      "ckanext-versioned-datastore": "https://github.com/NaturalHistoryMuseum/ckanext-versioned-datastore @ 462c6b7b0478efcf512a5d3efcf065423e324f19 (6.10.2)"
+    },
+    "observed_architecture": "CKAN Python/Flask application with Jinja templates; versioned_datastore extension built on Splitgill using MongoDB for versioned record documents and Elasticsearch for search/indexing. Live portal reports CKAN 2.9.9.3 and exposes datastore_search and versioned datastore actions.",
+    "record_routes": [
+      "/dataset/<package>/resource/<resource_id>/record/<record_id>",
+      "/dataset/<package>/resource/<resource_id>/record/<record_id>.json",
+      "/dataset/<package>/resource/<resource_id>/record/<record_id>/dwc",
+      "/record/<resource_id>/<record_id> (redirect permalink)",
+      "/object/<uuid> (303 redirect resolved through occurrenceID)"
+    ],
+    "docker_inspection": {
+      "image": "naturalhistorymuseum/ckantest:latest",
+      "image_size": "2.17 GB",
+      "pulled": true,
+      "contents": "/base/src/ckan CKAN 2.9.9 source and /venv; ckanext-nhm not preinstalled",
+      "services_required": [
+        "PostgreSQL",
+        "Solr",
+        "Redis",
+        "Elasticsearch",
+        "MongoDB"
+      ],
+      "reproduction_status": "The published test image and source repositories were pulled and inspected, and the compose/test configuration was examined. A complete live CKAN + MongoDB + Elasticsearch reproduction with the 6.3M-record versioned datastore was not deployed in this campaign; no dynamic upstream timing baseline is invented or substituted with an artificial imitation.",
+      "database_ingestion_time": "not measured",
+      "search_indexing_time": "not measured",
+      "startup_time": "not measured",
+      "idle_active_resource_consumption": "not measured",
+      "storage_requirements": "image 2.17 GB plus Postgres, Solr, Redis, MongoDB and Elasticsearch service volumes; full datastore ingestion storage not estimated experimentally"
+    },
+    "scope_table": {
+      "Actual upstream source": "CKAN 2.9.9.3, ckanext-nhm 7.8.7 and ckanext-versioned-datastore 6.10.2 pinned as above; public API and dataset catalogue observed.",
+      "Reconstructed deployment configuration": "Static Nift faithful and agent publications with local Go preparation, SQLite FTS5 search service, nginx serving configuration and sitemap publication; private museum production configuration not claimed.",
+      "Representative data adapters": "CKAN datastore_search paging (after/limit 1000, lexical partition continuation with global <4 req/s throttling), queued download client and raw normalisation adapter.",
+      "Functionality requiring private infrastructure": "MongoDB/Elasticsearch production topology, CKAN deployment settings, credentials, media/IIIF viewers, LDAP, DOI/query services and full dataset ingestion workers.",
+      "Functionality outside migration scope": "Authenticated editing, version history routes, corrections, ingestion, geographic polygons, IIIF manifests, research datasets and media binaries."
+    },
+    "note": "The complete production CKAN stack was not reproduced in this campaign. The upstream comparison therefore documents architecture, URL semantics and the inspected source/deployment boundary; static serving is measured, while dynamic upstream serving and cached upstream workloads are explicitly unmeasured rather than fabricated."
+  },
+  "full_sizes": {
+    "faithful": {
+      "public": 53066288344,
+      "generated": 32121508966,
+      ".nift": 4028506917
+    },
+    "agent": {
+      "public": 30826544283,
+      "generated": 26175153340,
+      ".nift": 1859864103
+    }
+  },
+  "noop_rss": {
+    "faithful": 3732.805,
+    "agent": 2053.969
+  },
+  "inodes": {
+    "faithful": "/dev/sda       20775168 14594300 6180868   71% /",
+    "agent": "/dev/sda       20775168 14594362 6180806   71% /"
+  },
+  "raw_size": "7204791 records across 7,210 gzip page shards (6,347 specimens + 862 index lots + 1 artefacts); manifest 1665951 bytes with SHA-256 hashes and unique-ID validation; raw snapshot stored outside Git",
+  "swap": {
+    "faithful": "495 MiB swap device; no OOM during full build; peak process RSS 8.55 GiB",
+    "agent": "495 MiB swap device; no OOM during full build; peak process RSS 4.68 GiB"
+  },
+  "lifecycle": {
+    "status": "deleted; API GET confirmed HTTP 404",
+    "hours": 5.833,
+    "cost_usd": 0.84
+  },
+  "headline": "The complete pinned collection snapshot of 7,204,791 records was generated in both architectures. Faithful Nift full build 3450.33 s at 8748.871 MiB; agent 1967.97 s at 4792.957 MiB. Full-scale warm no-op median 80.9 s faithful / 42.84 s agent. Single edits at full scale still pay the fixed metadata scan (about 100 s faithful / 39\u201369 s agent), while 100k-page edits are sub-second.",
+  "acquisition_note": "The pinned snapshot was acquired from the public CKAN datastore API with descriptive User-Agent and conservative <4 requests/second pacing, using queued downloads where available and sorted `after` pagination for the large specimen resource. Raw pages and manifest are retained outside Git with hashes and unique-ID validation. No media binaries were downloaded.",
+  "scaling_note": "Measured stages show approximately linear Nift generation scaling with page count at fixed build threads, with preparation scaling with parsed field volume. Faithful structured templates and longer canonical routes cost more time, memory and output than the compact agent source. Exact per-stage numbers are in the table and raw evidence.",
+  "full_assessment": "Both migrations generated the complete collection snapshot. Faithful output 53066288344 bytes versus agent 30826544283 bytes; full Nift build 3450.33 s vs 1967.97 s. The faithful migration prioritises structured field groups, familiar upstream URLs and a richer archive interface; the agent migration prioritises smaller templates, shorter routes, compact contexts and lower preparation/build cost.",
+  "limiting_factor": "At full scale (7,204,791 records), peak Nift full-build RSS was 8748.871 MiB faithful / 4792.957 MiB agent, and full build wall time was ~3450.33 s / ~1967.97 s. Public output 53066288344 / 30826544283 bytes plus contexts 32121508966 / 26175153340 bytes and ~7204956 public files consume the filesystem and inode headroom on one 320 GB / 20.8M-inode volume; Nift full-build wall time and storage/inode pressure are the first practical limits before RAM exhaustion."
+}
