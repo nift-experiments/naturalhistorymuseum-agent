@@ -16,7 +16,7 @@ def ensure_binary() -> None:
         if BIN.stat().st_mtime_ns >= newest:
             return
     BIN.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["go", "build", "-o", str(BIN), "."], cwd=SRC, check=True)
+    subprocess.run(["go", "build", "-buildvcs=false", "-o", str(BIN), "."], cwd=SRC, check=True)
 
 
 if __name__ == "__main__":

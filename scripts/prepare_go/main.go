@@ -246,75 +246,46 @@ func buildMedia(m map[string]any) ([]mediaRow, int) {
 	return rows, count
 }
 
-func buildFieldGroups(m map[string]any, fam string) ([][]any, [][]string, map[string][]string) {
+func buildFieldGroups(m map[string]any, fam string) [][]string {
 	defs := specimenGroups
 	if fam == "indexlots" {
 		defs = indexlotGroups
 	}
 	used := map[string]bool{"_id": true, "associatedMedia": true}
-	if fam == "artefacts" {
-		defs = nil
-	}
-	groups := [][]any{}
-	compactSections := [][]string{}
-	usedByGroup := map[string][]string{}
-	for _, g := range defs {
-		rows := [][]string{}
-		for _, f := range g.Fields {
-			used[f[0]] = true
-			v := m[f[0]]
-			if isEmptyVal(v) {
-				continue
+	sections := [][]string{}
+	if fam != "artefacts" {
+		for _, g := range defs {
+			flat := []string{}
+			for _, f := range g.Fields {
+				used[f[0]] = true
+				v := m[f[0]]
+				if isEmptyVal(v) { continue }
+				s := valString(v)
+				if s == "" { continue }
+				flat = append(flat, f[1]+": "+s)
 			}
-			s := valString(v)
-			if s == "" {
-				continue
-			}
-			rows = append(rows, []string{f[1], s})
-		}
-		if len(rows) > 0 {
-			groups = append(groups, []any{g.Label, rows})
-			flat := make([]string, 0, len(rows))
-			for _, r := range rows {
-				flat = append(flat, r[0]+": "+r[1])
-			}
-			compactSections = append(compactSections, []string{g.Label, strings.Join(flat, "\n")})
-			if _, ok := usedByGroup[g.Label]; !ok {
-				usedByGroup[g.Label] = []string{}
-			}
-			for _, r := range rows {
-				usedByGroup[g.Label] = append(usedByGroup[g.Label], r[0]+": "+r[1])
+			if len(flat) > 0 {
+				sections = append(sections, []string{g.Label, strings.Join(flat, "\n")})
 			}
 		}
 	}
 	rest := []string{}
 	for k, v := range m {
-		if used[k] || isEmptyVal(v) {
-			continue
-		}
-		if valString(v) == "" {
-			continue
-		}
+		if used[k] || isEmptyVal(v) { continue }
+		if valString(v) == "" { continue }
 		rest = append(rest, k)
 	}
 	sort.Strings(rest)
-	otherRows := [][]string{}
-	for _, k := range rest {
-		otherRows = append(otherRows, []string{humanize(k), valString(m[k])})
-	}
-	if len(otherRows) > 0 {
+	if len(rest) > 0 {
 		label := "Other fields"
-		if fam == "artefacts" {
-			label = "Record details"
+		if fam == "artefacts" { label = "Record details" }
+		flat := make([]string, 0, len(rest))
+		for _, k := range rest {
+			flat = append(flat, humanize(k)+": "+valString(m[k]))
 		}
-		groups = append(groups, []any{label, otherRows})
-		flat := make([]string, 0, len(otherRows))
-		for _, r := range otherRows {
-			flat = append(flat, r[0]+": "+r[1])
-		}
-		compactSections = append(compactSections, []string{label, strings.Join(flat, "\n")})
+		sections = append(sections, []string{label, strings.Join(flat, "\n")})
 	}
-	return groups, compactSections, usedByGroup
+	return sections
 }
 
 func titleAndSci(m map[string]any, fam string) (title, sci, cat, occ string) {
@@ -422,7 +393,7 @@ func buildRecord(m map[string]any, fam, mode string) (*builtRecord, error) {
 		"licence": lic, "src": srcURL, "mod": valString(m["modified"]), "created": valString(m["created"]),
 		"media": media, "mc": mediaCount,
 	}
-	groups, sections, _ := buildFieldGroups(m, fam)
+	sections := buildFieldGroups(m, fam)
 	summary := ""
 	if fam == "artefacts" {
 		summary = valString(m["artefactDescription"])
@@ -436,9 +407,10 @@ func buildRecord(m map[string]any, fam, mode string) (*builtRecord, error) {
 		ctx["heading"] = title
 	}
 	if mode == "faithful" {
-		ctx["groups"] = groups
-		// retain row arrays for simple template access
-		ctx["g"] = map[string]any{}
+		// Round-two optimisation: retain every labelled field as preformatted
+		// section text so Nift renders one loop over sections instead of tens of
+		// thousands of per-field template iterations at seven-million-page scale.
+		ctx["sections"] = sections
 	} else {
 		// compact preformatted facts
 		var sb strings.Builder
@@ -598,10 +570,16 @@ func allocateLimits(limit int, totals map[string]int) map[string]int {
 	for _, f := range families {
 		exact := float64(limit) * float64(totals[f]) / float64(grand)
 		n := int(exact)
+		if n == 0 && limit >= len(families) && totals[f] > 0 { n = 1 }
 		if n > totals[f] { n = totals[f] }
 		out[f] = n
 		used += n
-		parts = append(parts, part{f, exact - float64(n)})
+		frac := exact - float64(n)
+		if n == 1 && exact < 1 { frac = -1 }
+		parts = append(parts, part{f, frac})
+	}
+	if used > limit {
+		for _, f := range families { if out[f] > 1 { out[f]--; used--; if used == limit { break } } }
 	}
 	sort.Slice(parts, func(i, j int) bool { if parts[i].frac == parts[j].frac { return parts[i].fam < parts[j].fam }; return parts[i].frac > parts[j].frac })
 	for used < limit {
@@ -1095,6 +1073,35 @@ func rewriteTracked(path string, addLine []byte, deleteName string) error {
 	return os.Rename(tmp, path)
 }
 
+func appendTrackedLine(path string, line []byte) error {
+	f, err := os.OpenFile(path, os.O_RDWR, 0644)
+	if err != nil { return err }
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil { return err }
+	size := st.Size()
+	if size < 4 { return fmt.Errorf("tracked registry too short") }
+	tail := make([]byte, 64)
+	n := int64(64); if n > size { n = size }
+	if _, err := f.ReadAt(tail[:n], size-n); err != nil { return err }
+	t := bytes.TrimSpace(tail[:n])
+	if !bytes.HasSuffix(t, []byte("]}")) { return fmt.Errorf("unexpected tracked registry suffix") }
+	// remove the final newline+closing braces (last 4 bytes "\n]}\n")
+	cut := size - 4
+	probe := make([]byte, 128)
+	m := int64(128); if m > cut { m = cut }
+	if _, err := f.ReadAt(probe[:m], cut-m); err != nil { return err }
+	trimmed := bytes.TrimSpace(probe[:m])
+	sep := []byte(",\n")
+	if bytes.HasSuffix(trimmed, []byte("[")) { sep = []byte("\n") }
+	if err := f.Truncate(cut); err != nil { return err }
+	if _, err := f.Seek(cut, io.SeekStart); err != nil { return err }
+	if _, err := f.Write(sep); err != nil { return err }
+	if _, err := f.Write(line); err != nil { return err }
+	if _, err := f.Write([]byte("\n]}\n")); err != nil { return err }
+	return nil
+}
+
 func runIncremental(root, mode string, changed []string) error {
 	t0 := time.Now()
 	events := []changeEvent{}
@@ -1124,6 +1131,8 @@ func runIncremental(root, mode string, changed []string) error {
 	if b, err := os.ReadFile(metaPath); err == nil { _ = json.Unmarshal(b, &meta) }
 	if meta.Families == nil { meta.Families = map[string]int{} }
 	if meta.Departments == nil { meta.Departments = map[string]int{} }
+	affectedNames := []string{}
+	deletedNames := []string{}
 	for _, ev := range events {
 		fam := ev.Family
 		if fam == "" && ev.Record != nil {
@@ -1138,18 +1147,22 @@ func runIncremental(root, mode string, changed []string) error {
 		name := routeName(fam, rid, mode)
 		cp := contextPath(root, name)
 		var oldSearch map[string]any
+		hadOld := false
 		if b, err := os.ReadFile(cp); err == nil {
 			var oldCtx map[string]any
-			if json.Unmarshal(b, &oldCtx) == nil { oldSearch = searchFromContext(oldCtx) }
+			if json.Unmarshal(b, &oldCtx) == nil { oldSearch = searchFromContext(oldCtx); hadOld = true }
 		}
 		switch ev.Op {
 		case "delete":
+			deletedNames = append(deletedNames, name)
 			os.Remove(cp)
 			os.Remove(filepath.Join(root, "public", name+".html"))
 			if err := rewriteTracked(trackedPath, nil, name); err != nil { return err }
 			ch := changeLine{Op: "delete", Old: oldSearch}
 			line, _ := json.Marshal(ch)
 			cw.Write(line); cw.WriteByte('\n')
+			if hadOld && meta.Families[fam] > 0 { meta.Families[fam]--; meta.Records--; meta.Routes-- }
+			if oldSearch != nil { if d, _ := oldSearch["dept"].(string); d != "" && meta.Departments[d] > 0 { meta.Departments[d]-- } }
 			// rewrite routes removing id
 			if err := rewriteRoutes(routesPath, name); err != nil { return err }
 		case "update", "add":
@@ -1161,7 +1174,7 @@ func runIncremental(root, mode string, changed []string) error {
 			line, _ := json.Marshal(map[string]any{"name": br.name, "title": "", "template": br.tpl})
 			if ev.Op == "add" {
 				if !trackedContains(trackedPath, name) {
-					if err := rewriteTracked(trackedPath, line, ""); err != nil { return err }
+					if err := appendTrackedLine(trackedPath, line); err != nil { return err }
 					meta.Families[fam]++; meta.Records++; meta.Routes++
 					if meta.Departments[br.dept] >= 0 { meta.Departments[br.dept]++ }
 					rf, err := os.OpenFile(routesPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
@@ -1170,6 +1183,7 @@ func runIncremental(root, mode string, changed []string) error {
 					rf.Write(rl); rf.Write([]byte("\n")); rf.Close()
 				}
 			}
+			affectedNames = append(affectedNames, br.name)
 			ch := changeLine{Op: ev.Op, Old: oldSearch, New: br.search}
 			cline, _ := json.Marshal(ch)
 			cw.Write(cline); cw.WriteByte('\n')
@@ -1183,7 +1197,7 @@ func runIncremental(root, mode string, changed []string) error {
 	if err := os.Rename(changesPath+".tmp", changesPath); err != nil { return err }
 	meta.Generated = time.Now().UTC().Format(time.RFC3339)
 	_ = writeJSONFile(metaPath, meta)
-	rep := map[string]any{"events": len(events), "applied": applied, "seconds": round3(time.Since(t0).Seconds()), "mode": mode}
+	rep := map[string]any{"events": len(events), "applied": applied, "seconds": round3(time.Since(t0).Seconds()), "mode": mode, "affected_names": affectedNames, "deleted_names": deletedNames, "needs_full_fallback": len(deletedNames) > 0}
 	return writeJSONFile(filepath.Join(root, "generated", "incremental-prepare-report.json"), rep)
 }
 
@@ -1211,13 +1225,11 @@ func rewriteRoutes(path, deleteID string) error {
 	sc.Buffer(make([]byte, 64*1024), 4*1024*1024)
 	prefix := []byte("{\"family\":\"")
 	_ = prefix
+	idNeedle := []byte("\"id\":" + strconv.Quote(deleteID))
 	for sc.Scan() {
 		line := sc.Bytes()
 		if len(line) == 0 { continue }
-		var row map[string]any
-		if json.Unmarshal(line, &row) == nil {
-			if id, _ := row["id"].(string); id == deleteID { continue }
-		}
+		if bytes.Contains(line, idNeedle) { continue }
 		w.Write(line); w.WriteByte('\n')
 	}
 	if err := sc.Err(); err != nil { in.Close(); out.Close(); os.Remove(tmp); return err }

@@ -82,17 +82,39 @@ def search(params: dict[str, str]) -> tuple[int, dict]:
         filters.append("r.family = ?")
         args.append(fam)
     fts = fts_query(q)
-    join = "FROM records r"
-    if fts:
-        join = "FROM (SELECT rowid AS f_rid, bm25(records_fts) AS rank FROM records_fts WHERE records_fts MATCH ?) f CROSS JOIN records r ON r.rid = f.f_rid"
-        args.insert(0, fts)
-    where = (" WHERE " + " AND ".join(filters)) if filters else ""
     conn = get_conn()
-    total = conn.execute(f"SELECT count(*) {join}{where}", list(args)).fetchone()[0]
     cols = "r.id, r.family, r.url, r.title, r.sci, r.cat, r.occ, r.loc, r.country, r.coll, r.dept, r.type_status, r.tax_family, r.genus, r.material"
-    order = "ORDER BY f.rank, r.rid" if fts else "ORDER BY r.rid"
-    rows = conn.execute(f"SELECT {cols} {join}{where} {order} LIMIT ? OFFSET ?", [*args, per_page, (page - 1) * per_page]).fetchall()
-    results = [dict(r) for r in rows]
+    offset = (page - 1) * per_page
+    # Fast path: FTS-only filtering (no filters or family only). Avoids joining
+    # millions of matches for counts and lets FTS5 top-N ranking serve the page.
+    fts_simple = fts is not None and not filters
+    if fts_simple:
+        fts_where = "records_fts MATCH ?"
+        fargs = [fts]
+        total = conn.execute(f"SELECT count(*) FROM records_fts WHERE {fts_where}", fargs).fetchone()[0]
+        ids = [row[0] for row in conn.execute(
+            f"SELECT rowid FROM records_fts WHERE {fts_where} ORDER BY rank LIMIT ? OFFSET ?",
+            [*fargs, per_page, offset]).fetchall()]
+        if ids:
+            ph = ",".join("?" * len(ids))
+            by_rid = {r["rid"]: r for r in conn.execute(
+                f"SELECT r.rid, {cols} FROM records r WHERE r.rid IN ({ph})", ids).fetchall()}
+            results = [{k: by_rid[i][k] for k in by_rid[i].keys() if k != "rid"} for i in ids if i in by_rid]
+        else:
+            results = []
+    else:
+        join = "FROM records r"
+        qargs = list(args)
+        if fts:
+            join = "FROM records_fts f CROSS JOIN records r ON r.rid = f.rowid"
+            qargs.insert(0, fts)
+        where = (" WHERE " + " AND ".join(filters)) if filters else ""
+        if fts:
+            where = (" WHERE f.records_fts MATCH ?" + (" AND " + " AND ".join(filters) if filters else ""))
+        total = conn.execute(f"SELECT count(*) {join}{where}", qargs).fetchone()[0]
+        order = "ORDER BY f.rank, r.rid" if fts else "ORDER BY r.rid"
+        rows = conn.execute(f"SELECT {cols} {join}{where} {order} LIMIT ? OFFSET ?", [*qargs, per_page, offset]).fetchall()
+        results = [dict(r) for r in rows]
     facets = facet_rows(conn, fam, ["dept", "coll", "tax_family", "type_status", "country"])
     return 200, {"q": q, "family": fam, "total": total, "page": page, "per_page": per_page, "results": results, "facets": facets}
 
