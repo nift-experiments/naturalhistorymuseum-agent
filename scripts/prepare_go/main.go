@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"sort"
 	"strconv"
@@ -1027,6 +1028,10 @@ func round3(f float64) float64 {
 	return float64(int(f*1000+0.5)) / 1000
 }
 
+func round6(f float64) float64 {
+	return float64(int(f*1000000+0.5)) / 1000000
+}
+
 type changeEvent struct {
 	Op     string         `json:"op"`
 	Family string         `json:"family"`
@@ -1104,6 +1109,12 @@ func appendTrackedLine(path string, line []byte) error {
 
 func runIncremental(root, mode string, changed []string) error {
 	t0 := time.Now()
+	phaseTimings := os.Getenv("NIFT_R3_PHASE_TIMINGS") == "1"
+	phase := map[string]float64{}
+	addPhase := func(name string, d time.Duration) {
+		if phaseTimings { phase[name] = round6(phase[name] + d.Seconds()) }
+	}
+	tParse := time.Now()
 	events := []changeEvent{}
 	for _, p := range changed {
 		b, err := os.ReadFile(p)
@@ -1119,6 +1130,7 @@ func runIncremental(root, mode string, changed []string) error {
 		}
 		events = append(events, arr...)
 	}
+	addPhase("parse_events", time.Since(tParse))
 	trackedPath := filepath.Join(root, ".nift", "tracked.json")
 	changesPath := filepath.Join(root, "generated", "changes.jsonl")
 	cf, err := os.Create(changesPath + ".tmp")
@@ -1133,7 +1145,12 @@ func runIncremental(root, mode string, changed []string) error {
 	if meta.Departments == nil { meta.Departments = map[string]int{} }
 	affectedNames := []string{}
 	deletedNames := []string{}
+	addedNames := []string{}
+	searchChanges := 0
+	skippedUnchangedSearch := 0
+	tEvents := time.Now()
 	for _, ev := range events {
+		tEvent := time.Now()
 		fam := ev.Family
 		if fam == "" && ev.Record != nil {
 			if s := valString(ev.Record["_family"]); s != "" { fam = s }
@@ -1152,27 +1169,37 @@ func runIncremental(root, mode string, changed []string) error {
 			var oldCtx map[string]any
 			if json.Unmarshal(b, &oldCtx) == nil { oldSearch = searchFromContext(oldCtx); hadOld = true }
 		}
+		addPhase("read_old_context", time.Since(tEvent))
 		switch ev.Op {
 		case "delete":
 			deletedNames = append(deletedNames, name)
 			os.Remove(cp)
 			os.Remove(filepath.Join(root, "public", name+".html"))
+			tTracked := time.Now()
 			if err := rewriteTracked(trackedPath, nil, name); err != nil { return err }
+			addPhase("tracked_update", time.Since(tTracked))
 			ch := changeLine{Op: "delete", Old: oldSearch}
 			line, _ := json.Marshal(ch)
 			cw.Write(line); cw.WriteByte('\n')
 			if hadOld && meta.Families[fam] > 0 { meta.Families[fam]--; meta.Records--; meta.Routes-- }
 			if oldSearch != nil { if d, _ := oldSearch["dept"].(string); d != "" && meta.Departments[d] > 0 { meta.Departments[d]-- } }
 			// rewrite routes removing id
+			tRoutes := time.Now()
 			if err := rewriteRoutes(routesPath, name); err != nil { return err }
+			addPhase("routes_update", time.Since(tRoutes))
 		case "update", "add":
 			if ev.Record == nil { return fmt.Errorf("event missing record") }
 			if valString(ev.Record["_id"]) == "" { ev.Record["_id"] = rid }
+			tBuild := time.Now()
 			br, err := buildRecord(ev.Record, fam, mode)
 			if err != nil { return err }
+			addPhase("build_record", time.Since(tBuild))
+			tWrite := time.Now()
 			if err := writeJSONFile(cp, br.ctx); err != nil { return err }
+			addPhase("write_context", time.Since(tWrite))
 			line, _ := json.Marshal(map[string]any{"name": br.name, "title": "", "template": br.tpl})
 			if ev.Op == "add" {
+				tAdd := time.Now()
 				if !trackedContains(trackedPath, name) {
 					if err := appendTrackedLine(trackedPath, line); err != nil { return err }
 					meta.Families[fam]++; meta.Records++; meta.Routes++
@@ -1181,23 +1208,36 @@ func runIncremental(root, mode string, changed []string) error {
 					if err != nil { return err }
 					rl, _ := json.Marshal(map[string]any{"id": br.name, "url": br.url, "family": br.fam, "title": br.title})
 					rf.Write(rl); rf.Write([]byte("\n")); rf.Close()
+					addedNames = append(addedNames, br.name)
 				}
+				addPhase("tracked_routes_update", time.Since(tAdd))
 			}
 			affectedNames = append(affectedNames, br.name)
-			ch := changeLine{Op: ev.Op, Old: oldSearch, New: br.search}
-			cline, _ := json.Marshal(ch)
-			cw.Write(cline); cw.WriteByte('\n')
+			if ev.Op == "update" && hadOld && oldSearch != nil && reflect.DeepEqual(oldSearch, br.search) {
+				skippedUnchangedSearch++
+			} else {
+				ch := changeLine{Op: ev.Op, Old: oldSearch, New: br.search}
+				cline, _ := json.Marshal(ch)
+				cw.Write(cline); cw.WriteByte('\n')
+				searchChanges++
+			}
 		default:
 			return fmt.Errorf("unknown op %q", ev.Op)
 		}
 		applied++
 	}
+	addPhase("process_events_total", time.Since(tEvents))
+	tFinal := time.Now()
 	if err := cw.Flush(); err != nil { return err }
 	if err := cf.Close(); err != nil { return err }
 	if err := os.Rename(changesPath+".tmp", changesPath); err != nil { return err }
 	meta.Generated = time.Now().UTC().Format(time.RFC3339)
 	_ = writeJSONFile(metaPath, meta)
-	rep := map[string]any{"events": len(events), "applied": applied, "seconds": round3(time.Since(t0).Seconds()), "mode": mode, "affected_names": affectedNames, "deleted_names": deletedNames, "needs_full_fallback": len(deletedNames) > 0}
+	rep := map[string]any{"events": len(events), "applied": applied, "seconds": round3(time.Since(t0).Seconds()), "mode": mode, "affected_names": affectedNames, "added_names": addedNames, "deleted_names": deletedNames, "search_changes": searchChanges, "search_changes_skipped_unchanged": skippedUnchangedSearch, "needs_full_fallback": len(deletedNames) > 0}
+	if phaseTimings {
+		addPhase("finalize_meta_report", time.Since(tFinal))
+		rep["phase_seconds"] = phase
+	}
 	return writeJSONFile(filepath.Join(root, "generated", "incremental-prepare-report.json"), rep)
 }
 

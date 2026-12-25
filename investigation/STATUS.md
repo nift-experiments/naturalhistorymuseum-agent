@@ -4,3 +4,4 @@
 - Snapshot scope: 7,204,791 collection objects (6,343,174 specimens; 861,584 index lots; 33 artefacts). Generated in this run: 7204791 records.
 - Nift v4.20.0 used. Full build, staged scaling, incremental scenarios, search, verification and serving evidence retained in `investigation/evidence/`.
 - Report published at https://lab.nift.dev/sites/naturalhistorymuseum/.
+- Round three: officially published Nift v4.21.0 complete end-to-end publication measured on both migrations (10 warm repetitions per workload, sessions, fallback/negative controls and full verification); results in `docs/ROUND-THREE.md` and `investigation/evidence/round-three.json`; Nift core unchanged. v4.22 handover in `docs/V4.22-HANDOVER.md`. Report: https://lab.nift.dev/sites/naturalhistorymuseum/

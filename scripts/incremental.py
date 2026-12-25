@@ -24,13 +24,35 @@ NIFT = os.environ.get("NIFT_BIN", "nift")
 STATE = ROOT / "generated" / "incremental-state.json"
 
 
-def run(cmd: list[str]) -> dict:
+def run(cmd: list[str], env_extra: dict | None = None) -> dict:
     t = time.perf_counter()
-    p = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
+    env = os.environ.copy()
+    if env_extra:
+        env.update(env_extra)
+    p = subprocess.run(cmd, cwd=ROOT, env=env, text=True, capture_output=True)
     if p.returncode:
         sys.stderr.write(p.stdout[-3000:] + "\n" + p.stderr[-3000:] + "\n")
         raise SystemExit(f"command failed ({p.returncode}): {' '.join(cmd)}")
     return {"command": cmd, "seconds": round(time.perf_counter() - t, 3), "stdout_tail": p.stdout[-1000:], "stderr_tail": p.stderr[-1000:]}
+
+
+def prepare_command() -> tuple[list[str], dict]:
+    """Use the compiled Go engine directly when it is present and current."""
+    src = ROOT / "scripts" / "prepare_go"
+    binp = ROOT / ".build" / "prepare-go"
+    mode = "faithful"
+    try:
+        mode = json.loads((ROOT / "generated" / "prepare-meta.json").read_text()).get("mode", mode)
+    except Exception:
+        pass
+    if binp.exists():
+        try:
+            newest = max((src / "main.go").stat().st_mtime_ns, (src / "go.mod").stat().st_mtime_ns)
+            if binp.stat().st_mtime_ns >= newest:
+                return [str(binp), "--root", str(ROOT), "--mode", mode], {"GOGC": os.environ.get("GOGC", "400")}
+        except OSError:
+            pass
+    return [sys.executable, str(ROOT / "scripts" / "prepare.py")], {}
 
 
 def shared_fingerprint() -> str:
@@ -81,7 +103,7 @@ def main() -> None:
     has_delete = "delete" in ops
     has_add = "add" in ops
     stages = {}
-    cmd = [sys.executable, str(ROOT / "scripts" / "prepare.py")]
+    cmd, prep_env = prepare_command()
     for e in a.event:
         cmd += ["--changed", str(Path(e).resolve())]
     prep_report_path = ROOT / "generated" / "incremental-prepare-report.json"
@@ -100,13 +122,14 @@ def main() -> None:
         report = {"decision_only": True, "strategy": "full" if reasons else "targeted", "fallback_reasons": reasons, "events": len(events), "ops": sorted(set(ops)), "shared_fingerprint": fp, "state": state, "targets": targets}
         print(json.dumps(report, indent=2))
         return
-    stages["prepare"] = run(cmd)
+    stages["prepare"] = run(cmd, prep_env)
     try:
         prep_report = json.loads(prep_report_path.read_text())
     except Exception:
         prep_report = {}
     targets = [str(x) for x in prep_report.get("affected_names", [])]
     deleted = prep_report.get("deleted_names", [])
+    added_names = prep_report.get("added_names", [])
     state = load_state()
     fp = shared_fingerprint()
     reasons = []
@@ -146,11 +169,28 @@ def main() -> None:
     changes = ROOT / "generated" / "changes.jsonl"
     if not a.skip_search:
         if changes.exists() and changes.stat().st_size:
-            stages["search_update"] = run([sys.executable, str(ROOT / "scripts" / "update_search.py")])
+            t_search = time.perf_counter()
+            try:
+                import update_search
+                us_result = update_search.apply(changes, ROOT / "generated" / "search.sqlite")
+            except SystemExit:
+                raise
+            except Exception as exc:
+                sys.stderr.write(f"in-process search update failed: {exc}\n")
+                raise SystemExit(1)
+            stages["search_update"] = {"command": [ "in-process update_search.apply" ], "seconds": round(time.perf_counter() - t_search, 3), "in_process": True, "changes": us_result.get("changes"), "facet_updates": us_result.get("facet_updates")}
         else:
             stages["search_update"] = {"skipped": "no changes"}
     if (has_add or has_delete) and not a.skip_build:
-        stages["sitemaps_update"] = run([sys.executable, str(ROOT / "scripts" / "build_sitemaps.py")])
+        if added_names or deleted:
+            cmd_sm = [sys.executable, str(ROOT / "scripts" / "update_sitemaps.py")]
+            for n in added_names:
+                cmd_sm += ["--add", n]
+            for n in deleted:
+                cmd_sm += ["--delete", n]
+            stages["sitemaps_update"] = run(cmd_sm)
+        else:
+            stages["sitemaps_update"] = run([sys.executable, str(ROOT / "scripts" / "build_sitemaps.py")])
     total = round(time.perf_counter() - t0, 3)
     report = {"events": a.event, "seconds": total, "strategy_requested": a.strategy, "strategy_used": decision, "fallback_reasons": reasons, "targets": targets, "stages": stages, "external_change_policy": "targeted batches assume this pipeline is the sole context writer; periodic full fallback bounds untrusted changes"}
     (ROOT / "generated" / "incremental-run-report.json").write_text(json.dumps(report, indent=2) + "\n")

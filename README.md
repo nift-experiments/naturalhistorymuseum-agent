@@ -1,6 +1,6 @@
 # Natural History Museum London Data Portal — agent-optimised migration experiment
 
-Unofficial Nift Labs migration of public collection metadata from the [Natural History Museum London Data Portal](https://data.nhm.ac.uk/) into static pages built with **Nift v4.20.0**. Not affiliated with or endorsed by the Natural History Museum, London.
+Unofficial Nift Labs migration of public collection metadata from the [Natural History Museum London Data Portal](https://data.nhm.ac.uk/) into static pages. The round-two baseline used released **Nift v4.20.0**; round-three complete-publication measurements use the officially published **Nift v4.21.0** binary (see [docs/ROUND-THREE.md](docs/ROUND-THREE.md)). Not affiliated with or endorsed by the Natural History Museum, London.
 
 ## Scope
 
@@ -26,7 +26,7 @@ native Go preparation engine (scripts/prepare_go)
   ├─ generated/routes.jsonl                 route audit inventory
   └─ generated/changes.jsonl                incremental search change feed
         │
-        ├─ Nift v4.20.0 → public/ static HTML + assets + sitemaps
+        ├─ Nift v4.20.0 baseline / v4.21.0 round three → public/ static HTML + assets + sitemaps
         └─ build_search.py → generated/search.sqlite (FTS5 + facets)
                                └─ search_server.py → /api/search
 ```
@@ -37,7 +37,7 @@ native Go preparation engine (scripts/prepare_go)
 
 ## Reproduce
 
-Requirements: Go ≥ 1.22, Python ≥ 3.11, Linux, Nift v4.20.0 (official binary). Raw snapshot is kept outside version control at `/root/data/nhm` (override with `--raw` / `NHM_DATA_ROOT`).
+Requirements: Go ≥ 1.22, Python ≥ 3.11, Linux, Nift v4.20.0 for the round-two baseline and officially published Nift v4.21.0 for round-three complete-publication measurements (official binaries). Raw snapshot is kept outside version control at `/root/data/nhm` (override with `--raw` / `NHM_DATA_ROOT`).
 
 ```sh
 python3 scripts/fetch_data.py --root /root/data/nhm
@@ -67,4 +67,4 @@ Source code in this repository is the experiment implementation. Upstream metada
 
 ## Measured results
 
-See [investigation/BENCHMARKS.md](investigation/BENCHMARKS.md) and [investigation/evidence/](investigation/evidence/). Full published report: https://lab.nift.dev/sites/naturalhistorymuseum/
+See [investigation/BENCHMARKS.md](investigation/BENCHMARKS.md), [docs/ROUND-THREE.md](docs/ROUND-THREE.md), [docs/V4.22-HANDOVER.md](docs/V4.22-HANDOVER.md) and [investigation/evidence/](investigation/evidence/). Full published report: https://lab.nift.dev/sites/naturalhistorymuseum/
