@@ -50,7 +50,7 @@ Each workload used genuine record changes and 10 measured warm repetitions per m
 All four aspirational latency median targets are met on both migrations: single 0.186 s / 0.238 s (<250 ms), 10 0.234 s / 0.258 s (<500 ms), 100 0.389 s / 0.422 s (<1 s), 1,000 1.61 s / 1.79 s (<2 s); zero correctness regressions and zero Nift core changes.
 
 
-Peak RSS is GNU time maximum resident set size for the complete pipeline process tree (peak individual process/phase); sampled process-tree RSS is retained in the raw JSON and is higher for concurrent children. Full tables with min/max/stdev/exploratory p95 are in `investigation/evidence/round-three.json`.
+Peak RSS is GNU time maximum resident set size for the peak individual process/phase across the complete pipeline invocation; sampled process-tree RSS is retained in the raw JSON and is higher for concurrent children. Full tables with min/max/stdev/exploratory p95 are in `investigation/evidence/round-three.json`.
 
 ## Stage breakdown (medians)
 
