@@ -7,6 +7,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rawreader import iter_records, count_raw
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import route_inventory
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT / "generated"
 PUBLIC = ROOT / "public"
@@ -100,16 +102,13 @@ def main() -> None:
     routes_by_fam = Counter()
     route_ids = set()
     dup_ids = 0
-    with (GEN / "routes.jsonl").open(encoding="utf-8") as f:
-        for line in f:
-            if line.strip():
-                r = json.loads(line)
-                routes.append(r)
-                routes_by_fam[r["family"]] += 1
-                if r["id"] in route_ids:
-                    dup_ids += 1
-                else:
-                    route_ids.add(r["id"])
+    for r in route_inventory.iter_routes(GEN / "routes.jsonl", GEN / "routes-overlay.jsonl"):
+        routes.append(r)
+        routes_by_fam[r["family"]] += 1
+        if r["id"] in route_ids:
+            dup_ids += 1
+        else:
+            route_ids.add(r["id"])
     checks["routes"] = {"total": len(routes), "families": dict(routes_by_fam), "duplicate_ids": dup_ids}
     if dup_ids:
         errors.append(f"{dup_ids} duplicate route ids")

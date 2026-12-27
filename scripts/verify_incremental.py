@@ -43,6 +43,16 @@ def db_info(db: Path):
     return {"total": total, "counts": dict(rows), "facets": facets}
 
 
+def is_tracked(name: str) -> bool:
+    p = subprocess.run([NIFT, "info", name], cwd=ROOT, text=True, capture_output=True)
+    try:
+        obj = json.loads(p.stdout)
+    except Exception:
+        return False
+    tracked = obj.get("tracked") or []
+    return any(isinstance(x, dict) and x.get("name") == name for x in tracked)
+
+
 def route_for(meta_mode, fam, rid):
     if meta_mode == "agent":
         return f"{fam}/{rid}"
@@ -90,8 +100,7 @@ def main() -> None:
     if not (GEN / "data" / "routes" / f"{syn_name}.json").is_file(): errors.append("added context missing")
     if not (PUBLIC / f"{syn_name}.html").is_file(): errors.append("added output missing")
     if marker not in (PUBLIC / f"{syn_name}.html").read_text(errors="replace"): errors.append("added HTML content missing")
-    tracked = (ROOT / ".nift" / "tracked.json").read_text()
-    if syn_name not in tracked: errors.append("added record not tracked")
+    if not is_tracked(syn_name): errors.append("added record not tracked")
     meta1 = json.loads((GEN / "prepare-meta.json").read_text())
     if meta1["records"] != meta_before["records"] + 1: errors.append("record count not incremented")
     db1 = db_info(db)
@@ -110,8 +119,7 @@ def main() -> None:
     if marker in out_path.read_text(errors="replace"): errors.append("reverted marker still in output")
     if (PUBLIC / f"{syn_name}.html").exists(): errors.append("deleted output still present")
     if (GEN / "data" / "routes" / f"{syn_name}.json").exists(): errors.append("deleted context still present")
-    tracked = (ROOT / ".nift" / "tracked.json").read_text()
-    if syn_name in tracked: errors.append("deleted record still tracked")
+    if is_tracked(syn_name): errors.append("deleted record still tracked")
     meta2 = json.loads((GEN / "prepare-meta.json").read_text())
     if meta2["records"] != meta_before["records"]: errors.append("record count not restored")
     if meta2["families"] != meta_before["families"]: errors.append("family counts not restored")

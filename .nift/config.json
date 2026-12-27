@@ -8,6 +8,7 @@
     "build-threads": 4,
     "incremental-mode": "modified",
     "optional-content": true,
-    "minify-exts": []
+    "minify-exts": [],
+    "template-engine": "vm-strict"
   }
 }

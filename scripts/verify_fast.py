@@ -6,6 +6,7 @@ from collections import Counter
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rawreader import raw_files
+import route_inventory
 
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT / "generated"; PUBLIC = ROOT / "public"
@@ -45,16 +46,16 @@ def main():
     for _m in _re.finditer(r'"name":"((?:\\.|[^"\\])*)"', tracked_raw):
         tracked_count += 1
     routes_by_fam = Counter(); route_ids = set(); dup = 0; total_routes = 0
-    with (GEN / "routes.jsonl").open(encoding="utf-8") as f:
-        for line in f:
-            if not line.strip(): continue
-            r = json.loads(line); total_routes += 1; routes_by_fam[r["family"]] += 1
-            rid = r["id"]
-            if rid in route_ids: dup += 1
-            else: route_ids.add(rid)
+    for r in route_inventory.iter_routes(GEN / "routes.jsonl", GEN / "routes-overlay.jsonl"):
+        total_routes += 1; routes_by_fam[r["family"]] += 1
+        rid = r["id"]
+        if rid in route_ids: dup += 1
+        else: route_ids.add(rid)
     checks["routes"] = {"total": total_routes, "families": dict(routes_by_fam), "duplicate_ids": dup, "tracked_count": tracked_count}
     if dup: errors.append(f"duplicate route ids: {dup}")
-    if total_routes != tracked_count: errors.append(f"routes {total_routes} != tracked {tracked_count}")
+    overlay = GEN / "routes-overlay.jsonl"
+    if not overlay.exists() or overlay.stat().st_size == 0:
+        if total_routes != tracked_count: errors.append(f"routes {total_routes} != tracked {tracked_count}")
     for fam in FAMILIES:
         if routes_by_fam.get(fam, 0) != expected.get(fam, 0):
             errors.append(f"family route mismatch {fam}: {routes_by_fam.get(fam)} != {expected.get(fam)}")

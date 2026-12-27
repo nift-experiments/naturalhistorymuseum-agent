@@ -25,11 +25,16 @@ def parse_built(o:str):
 def run_m(cmd,cwd,envx=None,timeout=14400):
     env=os.environ.copy(); env.update(envx or {})
     tf=tempfile.NamedTemporaryFile(delete=False); tf.close(); tfp=Path(tf.name)
-    cg=Path('/sys/fs/cgroup/nhmbench')
-    if cg.exists():
-        try: (cg/'memory.peak').write_text('0\n')
-        except Exception: pass
-        full=['sh','-c','echo $$ > /sys/fs/cgroup/nhmbench/cgroup.procs; exec "$@"','m','/usr/bin/time','-v','-o',str(tfp),*cmd]
+    cg=Path('/sys/fs/cgroup')/f'nhmbench-stage-{os.getpid()}-{time.time_ns()}'
+    use_cg=False
+    if Path('/sys/fs/cgroup/cgroup.controllers').exists():
+        try:
+            cg.mkdir(parents=True, exist_ok=True)
+            use_cg=True
+        except Exception:
+            use_cg=False
+    if use_cg:
+        full=['sh','-c',f'echo $$ > {cg}/cgroup.procs; exec "$@"','m','/usr/bin/time','-v','-o',str(tfp),*cmd]
     else:
         full=['/usr/bin/time','-v','-o',str(tfp),*cmd]
     t0=time.perf_counter()
@@ -41,8 +46,9 @@ def run_m(cmd,cwd,envx=None,timeout=14400):
     for k,pat in [('user_s',r'User time \(seconds\):\s*([0-9.]+)'),('sys_s',r'System time \(seconds\):\s*([0-9.]+)'),('max_rss_kib',r'Maximum resident set size \(kbytes\):\s*(\d+)')]:
         m=re.search(pat,txt)
         if m: rec[k]=float(m.group(1)) if k.endswith('_s') else int(m.group(1))
-    try: rec['cgroup_peak_mib']=round(int((cg/'memory.peak').read_text())/1048576,2)
-    except Exception: pass
+    if use_cg:
+        try: rec['cgroup_peak_mib']=round(int((cg/'memory.peak').read_text())/1048576,2); rec['cgroup_path']=str(cg)
+        except Exception: pass
     return rec
 
 def ctx_path(stage, name): return stage/'generated'/'data'/'routes'/(name+'.json')

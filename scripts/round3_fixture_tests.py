@@ -91,7 +91,7 @@ def main():
     rb.TIMES_DIR = rb.WORK / "times"
     rb.NIFT_BIN = a.nift_bin
     # remove any accidentally copied generated state
-    for rel in ("generated", ".build", "public/dataset", "public/specimens", "public/indexlots", "public/artefacts", "public/collections", "public/search", "public/datasets", "public/departments"):
+    for rel in ("generated", "public/dataset", "public/specimens", "public/indexlots", "public/artefacts", "public/collections", "public/search", "public/datasets", "public/departments"):
         p = work / rel
         if p.is_dir(): shutil.rmtree(p, ignore_errors=True)
         elif p.exists(): p.unlink()
@@ -116,7 +116,7 @@ def main():
         name = rb.route_name("specimens", rid, mo)
         if not rb.ctx_path(name).exists():
             # find any prepared specimen context and its raw record
-            routes = [json.loads(l) for l in (work / "generated" / "routes.jsonl").read_text().splitlines() if l.strip()]
+            routes = rb.routes_list()
             route = next(r for r in routes if r["family"] == "specimens")
             rid = route["id"].rsplit("/", 1)[-1]; name = route["id"]
             for rr in iter_records(Path(a.raw), "specimens"):
@@ -230,7 +230,7 @@ def main():
         else:
             checks["corrupted_cache_recovery"] = {"skipped": "tracked-cache.bin not present"}
         # 5b untrusted external context edit: targeted auto misses it; forced full reconciliation catches it
-        routes = [json.loads(l) for l in (work / "generated" / "routes.jsonl").read_text().splitlines() if l.strip()]
+        routes = rb.routes_list()
         ext_route = next(r for r in routes if r["family"] == "specimens" and r["id"] != name)
         ext_ctx = work / "generated" / "data" / "routes" / (ext_route["id"] + ".json")
         ext_out = work / "public" / (ext_route["id"] + ".html")

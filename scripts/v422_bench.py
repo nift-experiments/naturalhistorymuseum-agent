@@ -23,22 +23,29 @@ def tracked_state():
 def tracked_names_set(names):
     if not names:
         return {}
-    need=set(names); found={}
-    p=rb.ROOT/'.nift'/'tracked.json'
-    data=p.read_bytes()
-    if len(need) <= 20:
-        for n in need:
-            if f'"name":"{n}"'.encode() in data:
-                found[n]=True
+    need = set(names); found = {}
+    deleted, added = rb.route_inventory._load_overlay(rb.GEN / "routes-overlay.jsonl")
+    remaining = set(need)
+    for n in need:
+        if n in added:
+            found[n] = True; remaining.discard(n)
+        elif n in deleted:
+            remaining.discard(n)
+    if not remaining:
         return found
-    encoded={n.encode():n for n in need}
-    parts=data.split(b'"name":"')[1:]
-    for part in parts:
-        j=part.find(b'"')
+    data = (rb.ROOT / '.nift' / 'tracked.json').read_bytes()
+    if len(remaining) <= 20:
+        for n in remaining:
+            if f'"name":"{n}"'.encode() in data:
+                found[n] = True
+        return found
+    encoded = {n.encode(): n for n in remaining}
+    for part in data.split(b'"name":"')[1:]:
+        j = part.find(b'"')
         if j < 0: continue
-        key=part[:j]
+        key = part[:j]
         if key in encoded:
-            found[encoded[key]]=True
+            found[encoded[key]] = True
     return found
 
 

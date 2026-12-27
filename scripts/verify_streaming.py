@@ -5,6 +5,7 @@ import argparse, gzip, html as htmlmod, json, os, random, re, sqlite3, sys, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rawreader import raw_files
+import route_inventory
 
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT / "generated"; PUBLIC = ROOT / "public"
@@ -36,11 +37,9 @@ def main():
     total_records = sum(meta["families"].get(f, 0) for f in FAMILIES)
     sample_budget = max(1, a.samples // 3)
     rng = random.Random(20261224)
-    routes_f = (GEN / "routes.jsonl").open(encoding="utf-8")
+    routes_iter = iter(route_inventory.iter_routes(GEN / "routes.jsonl", GEN / "routes-overlay.jsonl"))
     def next_route():
-        for line in routes_f:
-            if line.strip(): return json.loads(line)
-        return None
+        return next(routes_iter, None)
     mismatches = 0; seq = 0; seen_fam = {}
     for fam in FAMILIES:
         limit = meta["families"].get(fam, 0)
@@ -80,7 +79,6 @@ def main():
         if r is None: break
         base_seen.append(r["id"])
         if r["id"] not in BASE: errors.append(f"unexpected route after records: {r['id']}")
-    routes_f.close()
     if base_seen != BASE: errors.append(f"base route sequence mismatch: {base_seen}")
     if mismatches: errors.append(f"{mismatches} route sequence mismatches")
     checks["routes"] = {"records": total_records, "sequence_compared": seq, "base_routes": len(base_seen), "mismatches": mismatches}
@@ -89,17 +87,15 @@ def main():
     tracked_n = 0; routes_n = 0; tracked_mism = 0
     tracked_raw = (ROOT / ".nift/tracked.json").read_text(encoding="utf-8")
     tracked_iter = (m.group(1) for m in _re.finditer(r'"name":"((?:\\.|[^"\\])*)"', tracked_raw))
-    with (GEN / "routes.jsonl").open(encoding="utf-8") as rf:
-        for line in rf:
-            if not line.strip(): continue
-            rid = json.loads(line)["id"]; routes_n += 1
-            tn = next(tracked_iter, None)
-            if tn != rid:
-                tracked_mism += 1
-                if tracked_mism == 1: errors.append(f"tracked/route sequence mismatch at {routes_n-1}: {tn} vs {rid}")
-            tracked_n += 1
-        for _tn in tracked_iter:
-            tracked_n += 1; tracked_mism += 1
+    for r in route_inventory.iter_routes(GEN / "routes.jsonl", GEN / "routes-overlay.jsonl"):
+        rid = r["id"]; routes_n += 1
+        tn = next(tracked_iter, None)
+        if tn != rid:
+            tracked_mism += 1
+            if tracked_mism == 1: errors.append(f"tracked/route sequence mismatch at {routes_n-1}: {tn} vs {rid}")
+        tracked_n += 1
+    for _tn in tracked_iter:
+        tracked_n += 1; tracked_mism += 1
     if tracked_mism: errors.append(f"{tracked_mism} tracked/route mismatches")
     if tracked_n != routes_n: errors.append(f"tracked count {tracked_n} != routes {routes_n}")
     checks["tracked"] = {"entries": tracked_n, "routes": routes_n, "mismatches": tracked_mism}
@@ -172,9 +168,7 @@ def main():
         fts = conn.execute("SELECT count(*) FROM records_fts").fetchone()[0]
         cur = conn.execute("SELECT id, family FROM records ORDER BY rid")
         mism = 0; n = 0
-        for line in (GEN / "routes.jsonl").open(encoding="utf-8"):
-            if not line.strip(): continue
-            r = json.loads(line)
+        for r in route_inventory.iter_routes(GEN / "routes.jsonl", GEN / "routes-overlay.jsonl"):
             if r["family"] not in FAMILIES: continue
             row = cur.fetchone()
             if row is None or row[0] != r["id"] or row[1] != r["family"]:

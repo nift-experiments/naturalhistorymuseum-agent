@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Incrementally maintain partitioned sitemap files after exact add/delete events.
+"""Incrementally maintain sorted range-partitioned sitemap files.
 
-The full generator remains `build_sitemaps.py`; this updater is used only when
-preparation reports exact added/deleted route names. It appends additions to the
-last sitemap (or a new file) and removes deletions from their existing sitemap
-without regenerating millions of unchanged URLs. Any unexpected condition falls
-back to the canonical full generator.
+The full generator remains `build_sitemaps.py`. URLs are sorted into files of
+at most 50,000 entries and `generated/sitemap-parts.json` records each file's
+min/max URL. An incremental add/delete binary-searches those boundaries, then
+reads and rewrites only the affected sitemap file(s). Any unexpected condition
+falls back to the canonical full generator.
 """
 from __future__ import annotations
-import argparse, gzip, json, subprocess, sys, time
+import argparse, bisect, gzip, json, re, subprocess, sys, time
+from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,162 +17,139 @@ OUT = ROOT / "public"
 GEN = ROOT / "generated"
 BASE = "https://data.nhm.ac.uk"
 MAX = 50000
+HEADER = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+FOOTER = "</urlset>\n"
+PARTS = GEN / "sitemap-parts.json"
 REPORT = GEN / "sitemap-report.json"
+LOC_RE = re.compile(r"<loc>(.*?)</loc>")
 
 
 def esc(s: str) -> str:
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;").replace("'", "&apos;")
 
 
-def files() -> list[Path]:
-    return sorted(OUT.glob("sitemap-*.xml.gz"))
-
-
-def read_text(p: Path) -> str:
-    with gzip.open(p, "rt", encoding="utf-8") as f:
-        return f.read()
-
-
-def write_text(p: Path, text: str) -> None:
-    with gzip.open(p, "wt", encoding="utf-8", compresslevel=6) as f:
-        f.write(text)
-
-
 def url_for(name: str) -> str:
     return BASE + "/" + name.lstrip("/")
 
 
-def write_index(files_list: list[Path], write_robots: bool = False) -> None:
+def read_urls(p: Path) -> list[str]:
+    if not p.exists():
+        return []
+    with gzip.open(p, "rt", encoding="utf-8") as f:
+        return LOC_RE.findall(f.read())
+
+
+def write_urls(p: Path, urls: list[str]) -> None:
+    with gzip.open(p, "wt", encoding="utf-8", compresslevel=6) as f:
+        f.write(HEADER)
+        for u in urls:
+            f.write(f"<url><loc>{esc(u)}</loc></url>\n")
+        f.write(FOOTER)
+
+
+def load_parts() -> dict:
+    return json.loads(PARTS.read_text())
+
+
+def save_parts(meta: dict) -> None:
+    meta["parts"] = sorted(meta["parts"], key=lambda x: x["min"])
+    PARTS.write_text(json.dumps(meta, indent=2) + "\n")
+
+
+def refresh_index(meta: dict, write_robots: bool = False) -> list[str]:
+    files = [p["file"] for p in sorted(meta["parts"], key=lambda x: x["min"])]
     idx = OUT / "sitemap-index.xml"
     with idx.open("w", encoding="utf-8") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
-        for p in files_list:
-            f.write(f"<sitemap><loc>{BASE}/{p.name}</loc></sitemap>\n")
+        for name in files:
+            f.write(f"<sitemap><loc>{BASE}/{name}</loc></sitemap>\n")
         f.write("</sitemapindex>\n")
     if write_robots:
         (OUT / "robots.txt").write_text(f"User-agent: *\nDisallow: /search\nSitemap: {BASE}/sitemap-index.xml\n", encoding="utf-8")
+    return files
 
 
-def add_one(name: str) -> None:
-    files_list = files()
-    if not files_list:
-        raise RuntimeError("no sitemap files")
-    entry = f"<url><loc>{esc(url_for(name))}</loc></url>\n"
-    last = files_list[-1]
-    text = read_text(last)
-    count = text.count("<url>")
-    if count >= MAX:
-        nums = []
-        for p in files_list:
-            try: nums.append(int(p.name.split("-")[1].split(".")[0]))
-            except Exception: pass
-        part = (max(nums) if nums else len(files_list)) + 1
-        new = OUT / f"sitemap-{part:05d}.xml.gz"
-        write_text(new, '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + entry + "</urlset>\n")
-        files_list.append(new)
-        write_index(files_list, write_robots=True)
-        return
-    if "</urlset>" not in text:
-        raise RuntimeError(f"malformed sitemap {last.name}")
-    text = text.replace("</urlset>", entry + "</urlset>", 1)
-    write_text(last, text)
+def locate(parts: list[dict], url: str) -> int:
+    if not parts:
+        raise RuntimeError("no sitemap parts")
+    mins = [p["min"] for p in parts]
+    i = bisect.bisect_right(mins, url) - 1
+    if i < 0:
+        i = 0
+    return i
 
 
-def delete_one(name: str) -> bool:
-    needle = f"<url><loc>{esc(url_for(name))}</loc></url>"
-    files_list = files()
-    for p in files_list:
-        text = read_text(p)
-        if needle in text:
-            if needle + "\n" in text:
-                text = text.replace(needle + "\n", "", 1)
-            else:
-                text = text.replace(needle, "", 1)
-            if text.count("<url>") == 0:
-                p.unlink()
-                files_list = [x for x in files_list if x != p]
-                write_index(files_list, write_robots=True)
-            else:
-                write_text(p, text)
-            return True
-    return False
-
-
-def delete_many(names: list[str]) -> list[Path]:
-    if not names:
-        return files()
-    pending = {url_for(n): n for n in names}
-    files_list = files()
-    removed_any = False
-    for p in list(files_list):
-        text = read_text(p)
-        lines = text.splitlines()
-        out_lines = []
-        changed = False
-        for line in lines:
-            if "<loc>" in line and "</loc>" in line:
-                url = line.split("<loc>", 1)[1].split("</loc>", 1)[0]
-                if url in pending:
-                    pending.pop(url)
-                    changed = True
-                    continue
-            out_lines.append(line)
-        if changed:
-            if sum(1 for line in out_lines if "<url>" in line) == 0:
-                p.unlink()
-                files_list = [x for x in files_list if x != p]
-                removed_any = True
-            else:
-                write_text(p, "\n".join(out_lines) + "\n")
-        if not pending:
-            break
-    if pending:
-        raise RuntimeError(f"deleted URLs not found in sitemap: {len(pending)}")
-    if removed_any:
-        write_index(files_list, write_robots=True)
-    return files_list
-
-def add_many(names: list[str]) -> list[Path]:
-    if not names:
-        return files()
-    files_list = files()
-    if not files_list:
-        raise RuntimeError("no sitemap files")
-    last = files_list[-1]
-    text = read_text(last)
-    parts = text.rsplit("</urlset>", 1)
-    if len(parts) != 2:
-        raise RuntimeError(f"malformed sitemap {last.name}")
-    head, tail = parts[0], "</urlset>" + parts[1]
-    count = text.count("<url>")
-    changed = False
-    created_new = False
-    nums = []
-    for p in files_list:
-        try:
-            nums.append(int(p.name.split("-")[1].split(".")[0]))
-        except Exception:
-            pass
-    part_index = max(nums) if nums else len(files_list)
-    for name in names:
-        entry = f"<url><loc>{esc(url_for(name))}</loc></url>\n"
-        if count >= MAX:
-            write_text(last, head + tail)
-            part_index += 1
-            last = OUT / f"sitemap-{part_index:05d}.xml.gz"
-            files_list.append(last)
-            head = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-            tail = "</urlset>\n"
-            count = 0
-            created_new = True
-        head += entry
-        count += 1
-        changed = True
-    if changed:
-        write_text(last, head + tail)
-    if created_new:
-        write_index(files_list, write_robots=True)
-    return files_list
+def apply_updates(adds: list[str], deletes: list[str]) -> dict:
+    meta = load_parts()
+    if meta.get("base") != BASE:
+        raise RuntimeError("sitemap base mismatch")
+    parts = sorted(meta["parts"], key=lambda x: x["min"])
+    by_key: dict[tuple[str, int], dict] = {}
+    # Locate deletions against the current range manifest.
+    for url in deletes:
+        i = locate(parts, url)
+        # Check the selected part and neighbours in case of legacy/exact-boundary layouts.
+        candidates = [i]
+        if i > 0:
+            candidates.append(i - 1)
+        if i + 1 < len(parts):
+            candidates.append(i + 1)
+        found = None
+        for ci in candidates:
+            part = parts[ci]
+            if part["min"] <= url <= part["max"]:
+                found = ci
+                break
+        if found is None:
+            raise RuntimeError(f"deleted URL outside sitemap range: {url}")
+        key = (parts[found]["file"], found)
+        by_key.setdefault(key, {"part": parts[found], "add": [], "delete": []})["delete"].append(url)
+    # Locate additions; all new URLs are inserted into the range that contains them.
+    new_parts: list[dict] = []
+    for url in adds:
+        i = locate(parts, url)
+        key = (parts[i]["file"], i)
+        by_key.setdefault(key, {"part": parts[i], "add": [], "delete": []})["add"].append(url)
+    # Apply per-part updates in one read/write cycle.
+    next_num = max([int(p["file"].split("-")[1].split(".")[0]) for p in parts], default=-1) + 1
+    for (fname, i), op in sorted(by_key.items(), key=lambda kv: kv[1]["part"]["min"]):
+        p = OUT / fname
+        urls = read_urls(p)
+        url_set = set(urls)
+        for url in op["delete"]:
+            if url not in url_set:
+                raise RuntimeError(f"deleted URL not found in sitemap {fname}: {url}")
+            url_set.remove(url)
+            urls.remove(url)
+        for url in op["add"]:
+            if url not in url_set:
+                url_set.add(url)
+                bisect.insort(urls, url)
+        if not urls:
+            p.unlink(missing_ok=True)
+            op["part"]["dead"] = True
+            continue
+        # Split oversized parts without renaming unrelated files.
+        chunks = [urls[j:j + MAX] for j in range(0, len(urls), MAX)]
+        if len(chunks) == 1:
+            write_urls(p, urls)
+            op["part"].update({"min": urls[0], "max": urls[-1], "count": len(urls)})
+        else:
+            first = chunks[0]
+            write_urls(p, first)
+            op["part"].update({"min": first[0], "max": first[-1], "count": len(first)})
+            for chunk in chunks[1:]:
+                nn = f"sitemap-{next_num:05d}.xml.gz"
+                next_num += 1
+                write_urls(OUT / nn, chunk)
+                new_parts.append({"file": nn, "min": chunk[0], "max": chunk[-1], "count": len(chunk)})
+    alive = [p for p in parts if not p.get("dead")] + new_parts
+    # Fix any range overlap at split/merge boundaries and keep parts ordered.
+    alive.sort(key=lambda x: x["min"])
+    meta["parts"] = alive
+    save_parts(meta)
+    refresh_index(meta, write_robots=True)
+    return {"buckets_touched": len(by_key), "parts": len(alive)}
 
 
 def full_fallback(reason: str) -> None:
@@ -187,14 +165,14 @@ def main() -> None:
     t0 = time.perf_counter()
     try:
         report = json.loads(REPORT.read_text()) if REPORT.exists() else {}
-        if not report or not (OUT / "sitemap-index.xml").exists():
-            raise RuntimeError("missing baseline sitemap report/index")
-        files_list = delete_many(a.delete)
-        add_many(a.add)
-        files_list = files()
+        if not report or not (OUT / "sitemap-index.xml").exists() or not PARTS.exists():
+            raise RuntimeError("missing baseline sitemap report/index/parts manifest")
+        stats = apply_updates([url_for(n) for n in a.add], [url_for(n) for n in a.delete])
+        meta = load_parts()
+        files_list = [p["file"] for p in sorted(meta["parts"], key=lambda x: x["min"])]
         urls = int(report.get("urls", 0)) - len(a.delete) + len(a.add)
-        meta = json.loads((GEN / "prepare-meta.json").read_text()) if (GEN / "prepare-meta.json").exists() else {}
-        expected = meta.get("routes")
+        pre = json.loads((GEN / "prepare-meta.json").read_text()) if (GEN / "prepare-meta.json").exists() else {}
+        expected = pre.get("routes")
         if expected is not None and urls != int(expected):
             raise RuntimeError(f"url count {urls} != tracked routes {expected}")
         idx = OUT / "sitemap-index.xml"
@@ -202,9 +180,10 @@ def main() -> None:
             "urls": urls,
             "sitemap_files": len(files_list),
             "index_bytes": idx.stat().st_size if idx.exists() else 0,
-            "total_bytes": sum(p.stat().st_size for p in files_list),
+            "total_bytes": sum((OUT / n).stat().st_size for n in files_list),
             "seconds": round(time.perf_counter() - t0, 3),
             "incremental": True,
+            "parts_touched": stats["buckets_touched"],
             "added": len(a.add), "deleted": len(a.delete),
         })
         REPORT.write_text(json.dumps(report, indent=2) + "\n")

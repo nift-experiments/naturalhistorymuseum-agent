@@ -991,6 +991,7 @@ func runFull(rawRoot, root, mode string, workers, limit int) error {
 	tw := bufio.NewWriterSize(tf, 1<<20)
 	tw.WriteString("{\"tracked\":[\n")
 	routesPath := filepath.Join(gen, "routes.jsonl")
+	_ = os.Remove(filepath.Join(gen, "routes-overlay.jsonl"))
 	rf, err := os.Create(routesPath)
 	if err != nil {
 		return err
@@ -1435,6 +1436,8 @@ func runIncremental(root, mode string, changed []string) error {
 	addPhase("parse_events", time.Since(tParse))
 	batchPath := filepath.Join(root, "generated", "tracked-batch.jsonl")
 	batchLines := []string{}
+	routeOverlayPath := filepath.Join(root, "generated", "routes-overlay.jsonl")
+	routeOverlayLines := []string{}
 	_ = os.Remove(batchPath)
 	changesPath := filepath.Join(root, "generated", "changes.jsonl")
 	cf, err := os.Create(changesPath + ".tmp")
@@ -1442,7 +1445,6 @@ func runIncremental(root, mode string, changed []string) error {
 		return err
 	}
 	cw := bufio.NewWriterSize(cf, 1<<20)
-	routesPath := filepath.Join(root, "generated", "routes.jsonl")
 	applied := 0
 	metaPath := filepath.Join(root, "generated", "prepare-meta.json")
 	var meta metaReport
@@ -1458,7 +1460,6 @@ func runIncremental(root, mode string, changed []string) error {
 	affectedNames := []string{}
 	deletedNames := []string{}
 	addedNames := []string{}
-	deletedSet := map[string]bool{}
 	addedSet := map[string]bool{}
 	searchChanges := 0
 	skippedUnchangedSearch := 0
@@ -1525,7 +1526,8 @@ func runIncremental(root, mode string, changed []string) error {
 					meta.Departments[d]--
 				}
 			}
-			deletedSet[name] = true
+			ol, _ := json.Marshal(map[string]any{"op": "delete", "id": name})
+			routeOverlayLines = append(routeOverlayLines, string(ol))
 		case "update", "add":
 			if ev.Op == "add" {
 				hasAdd = true
@@ -1549,8 +1551,7 @@ func runIncremental(root, mode string, changed []string) error {
 			addPhase("write_context", time.Since(tWrite))
 			if ev.Op == "add" {
 				tAdd := time.Now()
-				trackedFile := filepath.Join(root, ".nift", "tracked.json")
-				if !trackedContains(trackedFile, br.name) && !addedSet[br.name] {
+				if !hadOld && !addedSet[br.name] {
 					addedSet[br.name] = true
 					bl, _ := json.Marshal(map[string]any{"op": "ensure", "name": br.name, "title": "", "template": br.tpl})
 					batchLines = append(batchLines, string(bl))
@@ -1560,14 +1561,8 @@ func runIncremental(root, mode string, changed []string) error {
 					if meta.Departments[br.dept] >= 0 {
 						meta.Departments[br.dept]++
 					}
-					rf, err := os.OpenFile(routesPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
-					if err != nil {
-						return err
-					}
-					rl, _ := json.Marshal(map[string]any{"id": br.name, "url": br.url, "family": br.fam, "title": br.title})
-					rf.Write(rl)
-					rf.Write([]byte("\n"))
-					rf.Close()
+					rl, _ := json.Marshal(map[string]any{"op": "add", "id": br.name, "url": br.url, "family": br.fam, "title": br.title})
+					routeOverlayLines = append(routeOverlayLines, string(rl))
 					addedNames = append(addedNames, br.name)
 				}
 				addPhase("tracked_routes_update", time.Since(tAdd))
@@ -1588,9 +1583,17 @@ func runIncremental(root, mode string, changed []string) error {
 		applied++
 	}
 	addPhase("process_events_total", time.Since(tEvents))
-	if len(deletedSet) > 0 {
+	if len(routeOverlayLines) > 0 {
 		tRoutes := time.Now()
-		if err := rewriteRoutesSet(routesPath, deletedSet); err != nil {
+		f, err := os.OpenFile(routeOverlayPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
+		if err != nil {
+			return err
+		}
+		if _, err := f.WriteString(strings.Join(routeOverlayLines, "\n") + "\n"); err != nil {
+			f.Close()
+			return err
+		}
+		if err := f.Close(); err != nil {
 			return err
 		}
 		addPhase("routes_update", time.Since(tRoutes))

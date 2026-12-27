@@ -70,3 +70,11 @@ Read `docs/ROUND-FOUR.md`, `HANDOVER.md`, `MIGRATION.md` and
   full verification scripts, check `nift status`, and inspect generated output
   when templates/context/routes changed. Preserve `investigation/evidence/` and
   never commit raw snapshots or generated multi-million-page output.
+
+## Round-five v4.23 operation notes (NHM London)
+
+- Project-level `template-engine: "vm-strict"` records the certified VM default; override with `NIFT_VM_TEMPLATES=0` for legacy recovery/comparison. Template admission must remain verified.
+- Use `incremental-mode: "hybrid"` for cross-machine/agent caches (with `hybrid-exp` as alias), `modified` for trusted local checkouts, `hash` where unconditional content hashing is required.
+- Route removals are recorded in `generated/routes-overlay.jsonl`; sitemaps are range-partitioned with `generated/sitemap-parts.json` and updated only for affected files. Do not edit route/sitemap manifests by hand; use `scripts/route_inventory.py` compaction deliberately if needed.
+- `NIFT_TRACKING_OVERLAY_MAX_OPS`/`NIFT_TRACKING_OVERLAY_MAX_BYTES` are explicit maintenance-compaction controls (ignored below 8 ops / 4 KiB); do not compact after every small change.
+- Run round-five fixture/feature tests and all four full-corpus verification scripts after changes; never commit raw snapshots or generated multi-million-page output.

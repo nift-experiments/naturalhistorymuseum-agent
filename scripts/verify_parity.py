@@ -6,6 +6,7 @@ from collections import defaultdict
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rawreader import iter_records
+import route_inventory
 
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT / "generated"
@@ -21,11 +22,9 @@ def main() -> None:
     a = ap.parse_args()
     t0 = time.perf_counter()
     routes_by_fam = defaultdict(list)
-    for line in (GEN / "routes.jsonl").read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            r = json.loads(line)
-            if r["family"] in FAMILIES:
-                routes_by_fam[r["family"]].append(r)
+    for r in route_inventory.iter_routes(GEN / "routes.jsonl", GEN / "routes-overlay.jsonl"):
+        if r["family"] in FAMILIES:
+            routes_by_fam[r["family"]].append(r)
     # Stratify by department for specimens
     targets = {}
     for fam in FAMILIES:

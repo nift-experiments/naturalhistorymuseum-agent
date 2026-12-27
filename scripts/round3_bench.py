@@ -13,6 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT / "generated"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import route_inventory
 PUBLIC = ROOT / "public"
 STATE = GEN / "incremental-state.json"
 WORK = ROOT / ".build" / "r3"
@@ -369,12 +371,20 @@ def names_for_metas(metas: list[dict], mo: str) -> list[str]:
 
 # ---------------- filesystem and search checks ----------------
 
+def route_inventory_digest() -> str:
+    return route_inventory.digest(GEN / "routes.jsonl", GEN / "routes-overlay.jsonl")
+
+
+def routes_list() -> list[dict]:
+    return route_inventory.read_routes(GEN / "routes.jsonl", GEN / "routes-overlay.jsonl")
+
+
 def structural_snapshot() -> dict:
     meta = jload(GEN / "prepare-meta.json")
     return {"meta_records": meta.get("records"), "meta_routes": meta.get("routes"),
             "meta_families": meta.get("families"),
             "tracked_sha256": sha256_file(ROOT / ".nift" / "tracked.json"),
-            "routes_sha256": sha256_file(GEN / "routes.jsonl")}
+            "routes_sha256": route_inventory_digest()}
 
 
 def structural_semantic_snapshot() -> dict:
@@ -384,7 +394,7 @@ def structural_semantic_snapshot() -> dict:
     return {"meta_records": meta.get("records"), "meta_routes": meta.get("routes"),
             "meta_families": meta.get("families"),
             "tracked_count": tracked_bytes.count(b'"name":"'),
-            "routes_sha256": sha256_file(GEN / "routes.jsonl")}
+            "routes_sha256": route_inventory_digest()}
 
 
 def file_rollup(metas: list[dict], mo: str) -> dict:
@@ -665,7 +675,9 @@ def snapshot_state(dest: Path, synth_id: str, mo: str) -> dict:
         shutil.rmtree(dest / "nift_public")
         shutil.copytree(src_pub, dest / "nift_public")
     shutil.copyfile(GEN / "routes.jsonl", dest / "routes.jsonl")
-    for f in ("prepare-meta.json", "prepare-report.json", "sitemap-report.json"):
+    if (GEN / "routes-overlay.jsonl").exists():
+        shutil.copyfile(GEN / "routes-overlay.jsonl", dest / "routes-overlay.jsonl")
+    for f in ("prepare-meta.json", "prepare-report.json", "sitemap-report.json", "sitemap-parts.json"):
         p = GEN / f
         if p.exists(): shutil.copyfile(p, dest / f)
     sm = dest / "sitemaps"; sm.mkdir()
@@ -716,7 +728,12 @@ def restore_state_snapshot(snap: Path, synth_id: str, mo: str) -> dict:
     if spub.exists(): shutil.copytree(spub, pub)
     _copy_in_place(snap / "tracked.json", ROOT / ".nift" / "tracked.json")
     _copy_in_place(snap / "routes.jsonl", GEN / "routes.jsonl")
-    for f in ("prepare-meta.json", "prepare-report.json", "sitemap-report.json"):
+    ov = GEN / "routes-overlay.jsonl"
+    if (snap / "routes-overlay.jsonl").exists():
+        _copy_in_place(snap / "routes-overlay.jsonl", ov)
+    elif ov.exists():
+        ov.unlink()
+    for f in ("prepare-meta.json", "prepare-report.json", "sitemap-report.json", "sitemap-parts.json"):
         if (snap / f).exists(): _copy_in_place(snap / f, GEN / f)
     for p in PUBLIC.glob("sitemap-*.xml.gz"):
         p.unlink()
