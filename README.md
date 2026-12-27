@@ -1,6 +1,6 @@
 # Natural History Museum London Data Portal — agent-optimised migration experiment
 
-Unofficial Nift Labs migration of public collection metadata from the [Natural History Museum London Data Portal](https://data.nhm.ac.uk/) into static pages. The round-two baseline used released **Nift v4.20.0**; round-three complete-publication measurements use the officially published **Nift v4.21.0** binary (see [docs/ROUND-THREE.md](docs/ROUND-THREE.md)). Not affiliated with or endorsed by the Natural History Museum, London.
+Unofficial Nift Labs migration of public collection metadata from the [Natural History Museum London Data Portal](https://data.nhm.ac.uk/) into static pages. The round-two baseline used released **Nift v4.20.0**, round three measured complete publication with officially published **Nift v4.21.0**, and round four measures the officially published **Nift v4.22.0** binary including the opt-in template VM, all four incremental modes, targeted add/delete, cross-machine portability and full verification (see [docs/ROUND-FOUR.md](docs/ROUND-FOUR.md)). Not affiliated with or endorsed by the Natural History Museum, London.
 
 ## Scope
 
@@ -26,7 +26,7 @@ native Go preparation engine (scripts/prepare_go)
   ├─ generated/routes.jsonl                 route audit inventory
   └─ generated/changes.jsonl                incremental search change feed
         │
-        ├─ Nift v4.20.0 baseline / v4.21.0 round three → public/ static HTML + assets + sitemaps
+        ├─ Nift v4.20.0 / v4.21.0 / v4.22.0 → public/ static HTML + assets + sitemaps
         └─ build_search.py → generated/search.sqlite (FTS5 + facets)
                                └─ search_server.py → /api/search
 ```
@@ -37,7 +37,7 @@ native Go preparation engine (scripts/prepare_go)
 
 ## Reproduce
 
-Requirements: Go ≥ 1.22, Python ≥ 3.11, Linux, Nift v4.20.0 for the round-two baseline and officially published Nift v4.21.0 for round-three complete-publication measurements (official binaries). Raw snapshot is kept outside version control at `/root/data/nhm` (override with `--raw` / `NHM_DATA_ROOT`).
+Requirements: Go ≥ 1.22, Python ≥ 3.11, Linux, Nift v4.20.0/v4.21.0 for historical baselines and officially published Nift v4.22.0 for round-four measurements (official binaries). v4.22 template VM support is enabled with `NIFT_VM_TEMPLATES=require` (certified templates) or `fallback`; the experimental incremental mode is `"hybrid-exp"` in `.nift/config.json`. Raw snapshot is kept outside version control at `/root/data/nhm` (override with `--raw` / `NHM_DATA_ROOT`).
 
 ```sh
 python3 scripts/fetch_data.py --root /root/data/nhm
@@ -67,4 +67,13 @@ Source code in this repository is the experiment implementation. Upstream metada
 
 ## Measured results
 
-See [investigation/BENCHMARKS.md](investigation/BENCHMARKS.md), [docs/ROUND-THREE.md](docs/ROUND-THREE.md), [docs/V4.22-HANDOVER.md](docs/V4.22-HANDOVER.md) and [investigation/evidence/](investigation/evidence/). Full published report: https://lab.nift.dev/sites/naturalhistorymuseum/
+See [investigation/BENCHMARKS.md](investigation/BENCHMARKS.md), [docs/ROUND-THREE.md](docs/ROUND-THREE.md), [docs/ROUND-FOUR.md](docs/ROUND-FOUR.md), [docs/V4.22-HANDOVER.md](docs/V4.22-HANDOVER.md) and [investigation/evidence/](investigation/evidence/). Full published report: https://lab.nift.dev/sites/naturalhistorymuseum/
+
+## Round-four v4.22 workflow and configuration
+
+- **Full publication:** `python3 scripts/prepare.py --raw /root/data/nhm/raw --workers 6`, then `python3 scripts/build_search.py`, `python3 scripts/build_sitemaps.py`, then `NIFT_VM_TEMPLATES=require /root/bin/nift-v4.22.0 build --all` for certified templates (legacy default remains `nift build --all`). Keep `optional-content: true`; do not leave an empty `content/` directory in the project.
+- **Ordinary/global incremental:** use `python3 scripts/incremental.py --event <event.json>` for complete publication (Go prepare → `nift track --batch` when tracking changes → Nift build → search → required sitemaps), or `nift build` for a global incremental validation/fallback and `nift status` to inspect staleness. Shared template/config changes, missing trust, periodic bounds and external tracked-registry writes force full reconciliation. The agent migration keeps the prior 1,000-operation targeted bound as a trusted-pipeline default; faithful retains the conservative 20-operation default. Pass `--max-targeted 20` when arbitrary external writers are possible.
+- **Targeted development:** edit genuine source/context data and run `/root/bin/nift-v4.22.0 build <tracked-name>` (the root page is tracked as `index`, not `/`). Legacy is slightly faster for one targeted page; VM wins on full builds and large batches. Do not label a custom application shortcut as a native targeted build.
+- **Incremental mode selection:** `"modified"` is the local default (timestamp-based; can miss same-size mtime-preserving edits); `"hash"` is conservative content hashing; `"hybrid-exp"` is experimental opt-in metadata-stamp/hash reconciliation, useful for cross-machine/relocated projects after reading its limits. Switching mode requires rebuilding mode-specific metadata.
+- **Add/delete cleanup:** `nift track --batch` mutates only the registry; the migration pipeline removes contexts, outputs, content placeholders and empty content dirs, refreshes base pages and updates search/sitemaps. Direct `nift untrack` does not clean those artifacts.
+- **Verification:** run fixture and full-corpus verification (`verify_incremental.py`, `verify_fast.py`, `verify_parity.py`, `verify_streaming.py`) before committing; see `docs/ROUND-FOUR.md` for measured results, limitations and recommended production settings.

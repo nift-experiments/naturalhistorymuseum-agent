@@ -260,9 +260,13 @@ func buildFieldGroups(m map[string]any, fam string) [][]string {
 			for _, f := range g.Fields {
 				used[f[0]] = true
 				v := m[f[0]]
-				if isEmptyVal(v) { continue }
+				if isEmptyVal(v) {
+					continue
+				}
 				s := valString(v)
-				if s == "" { continue }
+				if s == "" {
+					continue
+				}
 				flat = append(flat, f[1]+": "+s)
 			}
 			if len(flat) > 0 {
@@ -272,14 +276,20 @@ func buildFieldGroups(m map[string]any, fam string) [][]string {
 	}
 	rest := []string{}
 	for k, v := range m {
-		if used[k] || isEmptyVal(v) { continue }
-		if valString(v) == "" { continue }
+		if used[k] || isEmptyVal(v) {
+			continue
+		}
+		if valString(v) == "" {
+			continue
+		}
 		rest = append(rest, k)
 	}
 	sort.Strings(rest)
 	if len(rest) > 0 {
 		label := "Other fields"
-		if fam == "artefacts" { label = "Record details" }
+		if fam == "artefacts" {
+			label = "Record details"
+		}
 		flat := make([]string, 0, len(rest))
 		for _, k := range rest {
 			flat = append(flat, humanize(k)+": "+valString(m[k]))
@@ -388,7 +398,7 @@ func buildRecord(m map[string]any, fam, mode string) (*builtRecord, error) {
 	}
 	ctx := map[string]any{
 		"f": fam, "fl": famCfgMap[fam].label, "id": name, "rid": rid, "url": url, "t": title,
-		"m": makeMeta(fam, m, title, sci, cat, occ, loc, country, dept),
+		"m":   makeMeta(fam, m, title, sci, cat, occ, loc, country, dept),
 		"sci": sci, "cat": cat, "occ": occ, "loc": loc, "country": country, "coll": coll,
 		"dept": dept, "ts": ts, "tf": taxFam, "gen": gen, "mat": mat,
 		"licence": lic, "src": srcURL, "mod": valString(m["modified"]), "created": valString(m["created"]),
@@ -503,15 +513,15 @@ type rawChunk struct {
 }
 
 type chunkResult struct {
-	seq     int
-	fam     string
-	records int
+	seq      int
+	fam      string
+	records  int
 	ctxBytes int64
-	lines   []byte
-	routes  []byte
-	search  []byte
-	dept    map[string]int
-	err     error
+	lines    []byte
+	routes   []byte
+	search   []byte
+	dept     map[string]int
+	err      error
 }
 
 func processChunk(ch rawChunk, root, mode string) chunkResult {
@@ -556,40 +566,76 @@ func processChunk(ch rawChunk, root, mode string) chunkResult {
 func allocateLimits(limit int, totals map[string]int) map[string]int {
 	out := map[string]int{}
 	grand := 0
-	for _, f := range families { grand += totals[f] }
+	for _, f := range families {
+		grand += totals[f]
+	}
 	if limit <= 0 || grand == 0 {
-		for _, f := range families { out[f] = totals[f] }
+		for _, f := range families {
+			out[f] = totals[f]
+		}
 		return out
 	}
 	if limit >= grand {
-		for _, f := range families { out[f] = totals[f] }
+		for _, f := range families {
+			out[f] = totals[f]
+		}
 		return out
 	}
-	type part struct{ fam string; frac float64 }
+	type part struct {
+		fam  string
+		frac float64
+	}
 	parts := []part{}
 	used := 0
 	for _, f := range families {
 		exact := float64(limit) * float64(totals[f]) / float64(grand)
 		n := int(exact)
-		if n == 0 && limit >= len(families) && totals[f] > 0 { n = 1 }
-		if n > totals[f] { n = totals[f] }
+		if n == 0 && limit >= len(families) && totals[f] > 0 {
+			n = 1
+		}
+		if n > totals[f] {
+			n = totals[f]
+		}
 		out[f] = n
 		used += n
 		frac := exact - float64(n)
-		if n == 1 && exact < 1 { frac = -1 }
+		if n == 1 && exact < 1 {
+			frac = -1
+		}
 		parts = append(parts, part{f, frac})
 	}
 	if used > limit {
-		for _, f := range families { if out[f] > 1 { out[f]--; used--; if used == limit { break } } }
+		for _, f := range families {
+			if out[f] > 1 {
+				out[f]--
+				used--
+				if used == limit {
+					break
+				}
+			}
+		}
 	}
-	sort.Slice(parts, func(i, j int) bool { if parts[i].frac == parts[j].frac { return parts[i].fam < parts[j].fam }; return parts[i].frac > parts[j].frac })
+	sort.Slice(parts, func(i, j int) bool {
+		if parts[i].frac == parts[j].frac {
+			return parts[i].fam < parts[j].fam
+		}
+		return parts[i].frac > parts[j].frac
+	})
 	for used < limit {
 		progress := false
 		for _, p := range parts {
-			if used >= limit { break }
-			if out[p.fam] < totals[p.fam] { out[p.fam]++; used++; progress = true }
+			if used >= limit {
+				break
+			}
+			if out[p.fam] < totals[p.fam] {
+				out[p.fam]++
+				used++
+				progress = true
+			}
 		}
-		if !progress { break }
+		if !progress {
+			break
+		}
 	}
 	return out
 }
@@ -661,13 +707,17 @@ func iterFilesRecords(files []string, limit int, yield func(map[string]any) (boo
 				count++
 				cont, err := yield(m)
 				if err != nil || !cont || (limit > 0 && count >= limit) {
-					if gz != nil { gz.Close() }
+					if gz != nil {
+						gz.Close()
+					}
 					f.Close()
 					return err
 				}
 			}
 			if err := sc.Err(); err != nil {
-				if gz != nil { gz.Close() }
+				if gz != nil {
+					gz.Close()
+				}
 				f.Close()
 				return err
 			}
@@ -683,14 +733,18 @@ func iterFilesRecords(files []string, limit int, yield func(map[string]any) (boo
 					if err := dec.Decode(&m); err == io.EOF {
 						break
 					} else if err != nil {
-						if gz != nil { gz.Close() }
+						if gz != nil {
+							gz.Close()
+						}
 						f.Close()
 						return fmt.Errorf("%s: %w", path, err)
 					}
 					count++
 					cont, err := yield(m)
 					if err != nil || !cont || (limit > 0 && count >= limit) {
-						if gz != nil { gz.Close() }
+						if gz != nil {
+							gz.Close()
+						}
 						f.Close()
 						return err
 					}
@@ -700,45 +754,55 @@ func iterFilesRecords(files []string, limit int, yield func(map[string]any) (boo
 				dec.UseNumber()
 				tok, err := dec.Token()
 				if err != nil {
-					if gz != nil { gz.Close() }
+					if gz != nil {
+						gz.Close()
+					}
 					f.Close()
 					return err
 				}
 				if d, ok := tok.(json.Delim); !ok || d != '[' {
-					if gz != nil { gz.Close() }
+					if gz != nil {
+						gz.Close()
+					}
 					f.Close()
 					return fmt.Errorf("%s: expected JSON array", path)
 				}
 				for dec.More() {
 					var m map[string]any
 					if err := dec.Decode(&m); err != nil {
-						if gz != nil { gz.Close() }
+						if gz != nil {
+							gz.Close()
+						}
 						f.Close()
 						return fmt.Errorf("%s: %w", path, err)
 					}
 					count++
 					cont, err := yield(m)
 					if err != nil || !cont || (limit > 0 && count >= limit) {
-						if gz != nil { gz.Close() }
+						if gz != nil {
+							gz.Close()
+						}
 						f.Close()
 						return err
 					}
 				}
 			}
 		}
-		if gz != nil { gz.Close() }
+		if gz != nil {
+			gz.Close()
+		}
 		f.Close()
 	}
 	return nil
 }
 
 type manifestInfo struct {
-	CompletedAt string `json:"completed_at"`
-	TotalRecords int   `json:"total_records"`
-	Families map[string]struct {
-		RecordsAcquired int `json:"records_acquired"`
-		TotalApiAtStart int `json:"total_api_at_start"`
-		Pages []map[string]any `json:"pages"`
+	CompletedAt  string `json:"completed_at"`
+	TotalRecords int    `json:"total_records"`
+	Families     map[string]struct {
+		RecordsAcquired int              `json:"records_acquired"`
+		TotalApiAtStart int              `json:"total_api_at_start"`
+		Pages           []map[string]any `json:"pages"`
 	} `json:"families"`
 	Datasets map[string]map[string]any `json:"datasets"`
 }
@@ -760,36 +824,46 @@ func datasetContext(mf manifestInfo, fam string, count int, mode string) map[str
 	licTitle := c.licenceName
 	licURL := c.licenceURL
 	if ds, ok := mf.Datasets[fam]; ok {
-		if s, ok := ds["title"].(string); ok && s != "" { title = s }
-		if s, ok := ds["notes"].(string); ok { notes = s }
-		if s, ok := ds["doi"].(string); ok { doi = s }
-		if s, ok := ds["license_title"].(string); ok && s != "" { licTitle = s }
-		if s, ok := ds["license_url"].(string); ok && s != "" { licURL = s }
+		if s, ok := ds["title"].(string); ok && s != "" {
+			title = s
+		}
+		if s, ok := ds["notes"].(string); ok {
+			notes = s
+		}
+		if s, ok := ds["doi"].(string); ok {
+			doi = s
+		}
+		if s, ok := ds["license_title"].(string); ok && s != "" {
+			licTitle = s
+		}
+		if s, ok := ds["license_url"].(string); ok && s != "" {
+			licURL = s
+		}
 	}
 	official := "https://data.nhm.ac.uk/dataset/" + c.packageName
 	return map[string]any{
 		"f": "pages", "id": "dataset/" + c.packageName, "url": "/dataset/" + c.packageName,
 		"t": title, "m": notes, "package": c.packageName, "resource_id": c.resourceID, "family": fam,
 		"label": c.label, "count": count, "notes": notes, "doi": doi,
-		"licence": map[string]any{"name": licTitle, "uri": licURL, "code": c.licenceCode},
+		"licence":  map[string]any{"name": licTitle, "uri": licURL, "code": c.licenceCode},
 		"official": official, "src": official,
 	}
 }
 
 type metaReport struct {
-	Engine string `json:"engine"`
-	Mode string `json:"mode"`
-	Seconds float64 `json:"seconds"`
-	Routes int `json:"routes"`
-	Records int `json:"records"`
-	Families map[string]int `json:"families"`
-	Departments map[string]int `json:"departments"`
-	ContextBytes int64 `json:"context_bytes"`
-	SearchBytes int64 `json:"search_bytes"`
-	Workers int `json:"workers"`
-	Raw string `json:"raw"`
-	Limit int `json:"limit"`
-	Generated string `json:"generated"`
+	Engine       string         `json:"engine"`
+	Mode         string         `json:"mode"`
+	Seconds      float64        `json:"seconds"`
+	Routes       int            `json:"routes"`
+	Records      int            `json:"records"`
+	Families     map[string]int `json:"families"`
+	Departments  map[string]int `json:"departments"`
+	ContextBytes int64          `json:"context_bytes"`
+	SearchBytes  int64          `json:"search_bytes"`
+	Workers      int            `json:"workers"`
+	Raw          string         `json:"raw"`
+	Limit        int            `json:"limit"`
+	Generated    string         `json:"generated"`
 }
 
 func writeSiteAndBase(root, rawRoot, mode string, meta *metaReport, mf manifestInfo) ([]map[string]any, error) {
@@ -826,34 +900,52 @@ func writeSiteAndBase(root, rawRoot, mode string, meta *metaReport, mf manifestI
 		ctx["url"] = url
 		ctx["t"] = title
 		ctx["mode"] = mode
-		if _, ok := ctx["m"]; !ok { ctx["m"] = "" }
+		if _, ok := ctx["m"]; !ok {
+			ctx["m"] = ""
+		}
 		if err := writeJSONFile(contextPath(root, name), ctx); err != nil {
 			return err
 		}
 		base = append(base, map[string]any{"name": name, "title": title, "template": tpl, "url": url, "family": "pages"})
 		return nil
 	}
-	if err := add("index", "Natural History Museum London Data Portal — Nift migration experiment", "templates/index.html", "/", "home", map[string]any{"heading": "Natural History Museum London Data Portal", "sub": "Experimental static migration of public collection metadata"}); err != nil { return nil, err }
-	if err := add("search", "Search the collections — NHM Data Portal migration experiment", "templates/search.html", "/search", "search", map[string]any{"heading": "Search the collections"}); err != nil { return nil, err }
-	if err := add("about", "About this migration — NHM Data Portal migration experiment", "templates/about.html", "/about", "about", map[string]any{"heading": "About this migration"}); err != nil { return nil, err }
-	if err := add("licences", "Data, rights and attribution — NHM Data Portal migration experiment", "templates/licences.html", "/licences", "licences", map[string]any{"heading": "Data, rights and attribution"}); err != nil { return nil, err }
-	if err := add("developers", "Developers and data — NHM Data Portal migration experiment", "templates/developers.html", "/developers", "developers", map[string]any{"heading": "Developers and data"}); err != nil { return nil, err }
+	if err := add("index", "Natural History Museum London Data Portal — Nift migration experiment", "templates/index.html", "/", "home", map[string]any{"heading": "Natural History Museum London Data Portal", "sub": "Experimental static migration of public collection metadata"}); err != nil {
+		return nil, err
+	}
+	if err := add("search", "Search the collections — NHM Data Portal migration experiment", "templates/search.html", "/search", "search", map[string]any{"heading": "Search the collections"}); err != nil {
+		return nil, err
+	}
+	if err := add("about", "About this migration — NHM Data Portal migration experiment", "templates/about.html", "/about", "about", map[string]any{"heading": "About this migration"}); err != nil {
+		return nil, err
+	}
+	if err := add("licences", "Data, rights and attribution — NHM Data Portal migration experiment", "templates/licences.html", "/licences", "licences", map[string]any{"heading": "Data, rights and attribution"}); err != nil {
+		return nil, err
+	}
+	if err := add("developers", "Developers and data — NHM Data Portal migration experiment", "templates/developers.html", "/developers", "developers", map[string]any{"heading": "Developers and data"}); err != nil {
+		return nil, err
+	}
 	for _, fam := range families {
 		c := famCfgMap[fam]
 		name := "dataset/" + c.packageName
 		dc := datasetContext(mf, fam, meta.Families[fam], mode)
-		if err := add(name, dc["t"].(string)+" — NHM Data Portal migration experiment", "templates/dataset.html", "/"+name, "dataset", dc); err != nil { return nil, err }
+		if err := add(name, dc["t"].(string)+" — NHM Data Portal migration experiment", "templates/dataset.html", "/"+name, "dataset", dc); err != nil {
+			return nil, err
+		}
 	}
 	for _, d := range departments {
 		name := "search/" + d.slug
 		ctx := map[string]any{"heading": d.name + " collection", "department": d.name, "slug": d.slug, "code": d.code, "count": meta.Departments[d.name], "family": "", "label": ""}
-		if err := add(name, d.name+" collection — NHM Data Portal migration experiment", "templates/department.html", "/"+name, "department", ctx); err != nil { return nil, err }
+		if err := add(name, d.name+" collection — NHM Data Portal migration experiment", "templates/department.html", "/"+name, "department", ctx); err != nil {
+			return nil, err
+		}
 	}
 	// family browse pages
 	for _, fam := range families {
 		name := "collections/" + fam
 		ctx := map[string]any{"heading": famCfgMap[fam].label + " records", "family": fam, "label": famCfgMap[fam].label, "count": meta.Families[fam], "department": "", "code": "", "slug": ""}
-		if err := add(name, famCfgMap[fam].label+" records — NHM Data Portal migration experiment", "templates/department.html", "/"+name, "collection", ctx); err != nil { return nil, err }
+		if err := add(name, famCfgMap[fam].label+" records — NHM Data Portal migration experiment", "templates/department.html", "/"+name, "collection", ctx); err != nil {
+			return nil, err
+		}
 	}
 	return base, nil
 }
@@ -870,32 +962,47 @@ func runFull(rawRoot, root, mode string, workers, limit int) error {
 			totals[fam] = v.RecordsAcquired
 		} else {
 			switch fam {
-			case "specimens": totals[fam] = 6343174
-			case "indexlots": totals[fam] = 861584
-			case "artefacts": totals[fam] = 33
+			case "specimens":
+				totals[fam] = 6343174
+			case "indexlots":
+				totals[fam] = 861584
+			case "artefacts":
+				totals[fam] = 33
 			}
 		}
 	}
-	if workers <= 0 { workers = runtime.NumCPU() }
-	if workers > 32 { workers = 32 }
-	if workers < 1 { workers = 1 }
+	if workers <= 0 {
+		workers = runtime.NumCPU()
+	}
+	if workers > 32 {
+		workers = 32
+	}
+	if workers < 1 {
+		workers = 1
+	}
 	gen := filepath.Join(root, "generated")
 	// open output files
 	trackedPath := filepath.Join(root, ".nift", "tracked.json")
 	trackedTmp := trackedPath + ".tmp"
 	tf, err := os.Create(trackedTmp)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	tw := bufio.NewWriterSize(tf, 1<<20)
 	tw.WriteString("{\"tracked\":[\n")
 	routesPath := filepath.Join(gen, "routes.jsonl")
 	rf, err := os.Create(routesPath)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	rw := bufio.NewWriterSize(rf, 1<<20)
 	searchFiles := map[string]*bufio.Writer{}
 	searchHandles := map[string]*os.File{}
 	for _, fam := range families {
 		f, err := os.Create(filepath.Join(gen, "search", fam+".jsonl"))
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		searchHandles[fam] = f
 		searchFiles[fam] = bufio.NewWriterSize(f, 1<<20)
 	}
@@ -918,16 +1025,24 @@ func runFull(rawRoot, root, mode string, workers, limit int) error {
 		seq := 0
 		for _, fam := range families {
 			lim := limits[fam]
-			if lim <= 0 { continue }
-			if lim > totals[fam] { lim = totals[fam] }
+			if lim <= 0 {
+				continue
+			}
+			if lim > totals[fam] {
+				lim = totals[fam]
+			}
 			files, err := rawFiles(filepath.Join(rawRoot, fam))
 			if err != nil || len(files) == 0 {
-				if prodErr == nil { prodErr = fmt.Errorf("no raw files for %s: %v", fam, err) }
+				if prodErr == nil {
+					prodErr = fmt.Errorf("no raw files for %s: %v", fam, err)
+				}
 				break
 			}
 			buf := make([]map[string]any, 0, 1000)
 			flush := func() {
-				if len(buf) == 0 { return }
+				if len(buf) == 0 {
+					return
+				}
 				recs := buf
 				buf = make([]map[string]any, 0, 1000)
 				jobs <- rawChunk{seq: seq, fam: fam, records: recs}
@@ -937,7 +1052,9 @@ func runFull(rawRoot, root, mode string, workers, limit int) error {
 			err = iterFilesRecords(files, lim, func(m map[string]any) (bool, error) {
 				buf = append(buf, m)
 				n++
-				if len(buf) >= 1000 { flush() }
+				if len(buf) >= 1000 {
+					flush()
+				}
 				return n < lim, nil
 			})
 			if err != nil {
@@ -967,20 +1084,30 @@ func runFull(rawRoot, root, mode string, workers, limit int) error {
 		pending[r.seq] = r
 		for {
 			cur, ok := pending[nextSeq]
-			if !ok { break }
+			if !ok {
+				break
+			}
 			delete(pending, nextSeq)
 			for _, line := range bytes.Split(bytes.TrimSpace(cur.lines), []byte("\n")) {
-				if len(line) == 0 { continue }
-				if !first { tw.WriteString(",\n") }
+				if len(line) == 0 {
+					continue
+				}
+				if !first {
+					tw.WriteString(",\n")
+				}
 				first = false
 				tw.Write(line)
 				trackedCount++
 			}
 			rw.Write(cur.routes)
-			if w := searchFiles[cur.fam]; w != nil { w.Write(cur.search) }
+			if w := searchFiles[cur.fam]; w != nil {
+				w.Write(cur.search)
+			}
 			meta.Records += cur.records
 			meta.Families[cur.fam] += cur.records
-			for k, v := range cur.dept { meta.Departments[k] += v }
+			for k, v := range cur.dept {
+				meta.Departments[k] += v
+			}
 			meta.ContextBytes += cur.ctxBytes
 			meta.SearchBytes += int64(len(cur.search))
 			nextSeq++
@@ -989,12 +1116,18 @@ func runFull(rawRoot, root, mode string, workers, limit int) error {
 			}
 		}
 	}
-	if prodErr != nil { return prodErr }
+	if prodErr != nil {
+		return prodErr
+	}
 	meta.Generated = time.Now().UTC().Format(time.RFC3339)
 	base, err := writeSiteAndBase(root, rawRoot, mode, meta, mf)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	for _, p := range base {
-		if !first { tw.WriteString(",\n") }
+		if !first {
+			tw.WriteString(",\n")
+		}
 		first = false
 		line, _ := json.Marshal(map[string]any{"name": p["name"], "title": p["title"], "template": p["template"]})
 		tw.Write(line)
@@ -1006,21 +1139,39 @@ func runFull(rawRoot, root, mode string, workers, limit int) error {
 	meta.Routes = trackedCount
 	meta.Seconds = round3(time.Since(t0).Seconds())
 	tw.WriteString("\n]}\n")
-	if err := tw.Flush(); err != nil { return err }
-	if err := tf.Close(); err != nil { return err }
-	if err := os.Rename(trackedTmp, trackedPath); err != nil { return err }
-	if err := rw.Flush(); err != nil { return err }
-	if err := rf.Close(); err != nil { return err }
-	for fam, w := range searchFiles {
-		if err := w.Flush(); err != nil { return err }
-		if err := searchHandles[fam].Close(); err != nil { return err }
+	if err := tw.Flush(); err != nil {
+		return err
 	}
-	if err := writeJSONFile(filepath.Join(gen, "prepare-meta.json"), meta); err != nil { return err }
+	if err := tf.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(trackedTmp, trackedPath); err != nil {
+		return err
+	}
+	if err := rw.Flush(); err != nil {
+		return err
+	}
+	if err := rf.Close(); err != nil {
+		return err
+	}
+	for fam, w := range searchFiles {
+		if err := w.Flush(); err != nil {
+			return err
+		}
+		if err := searchHandles[fam].Close(); err != nil {
+			return err
+		}
+	}
+	if err := writeJSONFile(filepath.Join(gen, "prepare-meta.json"), meta); err != nil {
+		return err
+	}
 	if err := writeJSONFile(filepath.Join(gen, "prepare-report.json"), map[string]any{
 		"engine": meta.Engine, "mode": meta.Mode, "seconds": meta.Seconds, "routes": meta.Routes,
 		"families": meta.Families, "departments": meta.Departments, "context_bytes": meta.ContextBytes,
 		"search_bytes": meta.SearchBytes, "workers": meta.Workers, "raw": meta.Raw, "limit": meta.Limit,
-	}); err != nil { return err }
+	}); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -1040,17 +1191,22 @@ type changeEvent struct {
 }
 
 type changeLine struct {
-	Op   string         `json:"op"`
-	Old  map[string]any `json:"old,omitempty"`
-	New  map[string]any `json:"new,omitempty"`
+	Op  string         `json:"op"`
+	Old map[string]any `json:"old,omitempty"`
+	New map[string]any `json:"new,omitempty"`
 }
 
 func rewriteTracked(path string, addLine []byte, deleteName string) error {
 	in, err := os.Open(path)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	tmp := path + ".tmp"
 	out, err := os.Create(tmp)
-	if err != nil { in.Close(); return err }
+	if err != nil {
+		in.Close()
+		return err
+	}
 	w := bufio.NewWriterSize(out, 1<<20)
 	w.WriteString("{\"tracked\":[\n")
 	first := true
@@ -1059,52 +1215,194 @@ func rewriteTracked(path string, addLine []byte, deleteName string) error {
 	prefix := []byte("{\"name\":\"" + deleteName + "\"")
 	for sc.Scan() {
 		line := bytes.TrimSpace(sc.Bytes())
-		if len(line) < 10 || !bytes.HasPrefix(line, []byte("{\"name\":\"")) { continue }
-		if deleteName != "" && bytes.HasPrefix(line, prefix) { continue }
+		if len(line) < 10 || !bytes.HasPrefix(line, []byte("{\"name\":\"")) {
+			continue
+		}
+		if deleteName != "" && bytes.HasPrefix(line, prefix) {
+			continue
+		}
 		line = bytes.TrimSuffix(line, []byte(","))
-		if !first { w.WriteString(",\n") }
+		if !first {
+			w.WriteString(",\n")
+		}
 		first = false
 		w.Write(line)
 	}
-	if err := sc.Err(); err != nil { in.Close(); out.Close(); os.Remove(tmp); return err }
+	if err := sc.Err(); err != nil {
+		in.Close()
+		out.Close()
+		os.Remove(tmp)
+		return err
+	}
 	in.Close()
 	if len(addLine) > 0 {
-		if !first { w.WriteString(",\n") }
+		if !first {
+			w.WriteString(",\n")
+		}
 		w.Write(addLine)
 	}
 	w.WriteString("\n]}\n")
-	if err := w.Flush(); err != nil { out.Close(); os.Remove(tmp); return err }
-	if err := out.Close(); err != nil { os.Remove(tmp); return err }
+	if err := w.Flush(); err != nil {
+		out.Close()
+		os.Remove(tmp)
+		return err
+	}
+	if err := out.Close(); err != nil {
+		os.Remove(tmp)
+		return err
+	}
 	return os.Rename(tmp, path)
 }
 
 func appendTrackedLine(path string, line []byte) error {
 	f, err := os.OpenFile(path, os.O_RDWR, 0644)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	defer f.Close()
 	st, err := f.Stat()
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	size := st.Size()
-	if size < 4 { return fmt.Errorf("tracked registry too short") }
+	if size < 4 {
+		return fmt.Errorf("tracked registry too short")
+	}
 	tail := make([]byte, 64)
-	n := int64(64); if n > size { n = size }
-	if _, err := f.ReadAt(tail[:n], size-n); err != nil { return err }
+	n := int64(64)
+	if n > size {
+		n = size
+	}
+	if _, err := f.ReadAt(tail[:n], size-n); err != nil {
+		return err
+	}
 	t := bytes.TrimSpace(tail[:n])
-	if !bytes.HasSuffix(t, []byte("]}")) { return fmt.Errorf("unexpected tracked registry suffix") }
+	if !bytes.HasSuffix(t, []byte("]}")) {
+		return fmt.Errorf("unexpected tracked registry suffix")
+	}
 	// remove the final newline+closing braces (last 4 bytes "\n]}\n")
 	cut := size - 4
 	probe := make([]byte, 128)
-	m := int64(128); if m > cut { m = cut }
-	if _, err := f.ReadAt(probe[:m], cut-m); err != nil { return err }
+	m := int64(128)
+	if m > cut {
+		m = cut
+	}
+	if _, err := f.ReadAt(probe[:m], cut-m); err != nil {
+		return err
+	}
 	trimmed := bytes.TrimSpace(probe[:m])
 	sep := []byte(",\n")
-	if bytes.HasSuffix(trimmed, []byte("[")) { sep = []byte("\n") }
-	if err := f.Truncate(cut); err != nil { return err }
-	if _, err := f.Seek(cut, io.SeekStart); err != nil { return err }
-	if _, err := f.Write(sep); err != nil { return err }
-	if _, err := f.Write(line); err != nil { return err }
-	if _, err := f.Write([]byte("\n]}\n")); err != nil { return err }
+	if bytes.HasSuffix(trimmed, []byte("[")) {
+		sep = []byte("\n")
+	}
+	if err := f.Truncate(cut); err != nil {
+		return err
+	}
+	if _, err := f.Seek(cut, io.SeekStart); err != nil {
+		return err
+	}
+	if _, err := f.Write(sep); err != nil {
+		return err
+	}
+	if _, err := f.Write(line); err != nil {
+		return err
+	}
+	if _, err := f.Write([]byte("\n]}\n")); err != nil {
+		return err
+	}
 	return nil
+}
+
+func readJSONMapFile(path string) (map[string]any, bool) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, false
+	}
+	var m map[string]any
+	if err := json.Unmarshal(b, &m); err != nil {
+		return nil, false
+	}
+	return m, true
+}
+
+func updateJSONMapFile(path string, updates map[string]any) error {
+	m, _ := readJSONMapFile(path)
+	if m == nil {
+		m = map[string]any{}
+	}
+	for k, v := range updates {
+		m[k] = v
+	}
+	return writeJSONFile(path, m)
+}
+
+func refreshIncrementalBase(root, mode string, meta *metaReport) ([]string, error) {
+	gen := filepath.Join(root, "generated")
+	sitePath := filepath.Join(gen, "data", "routes", "_site.json")
+	site, _ := readJSONMapFile(sitePath)
+	if site == nil {
+		site = map[string]any{}
+	}
+	famCounts := make([]map[string]any, 0, len(families))
+	for _, fam := range families {
+		c := famCfgMap[fam]
+		famCounts = append(famCounts, map[string]any{"key": fam, "label": c.label + "s", "count": meta.Families[fam], "url": "/search?family=" + fam, "template": recordTemplate(fam, mode)})
+		pageName := "collections/" + fam
+		ctx, ok := readJSONMapFile(contextPath(root, pageName))
+		if !ok {
+			ctx = map[string]any{"f": "pages", "id": pageName, "url": "/" + pageName, "t": c.label + " records — NHM Data Portal migration experiment", "mode": mode, "heading": c.label + " records", "family": fam, "label": c.label, "department": "", "code": "", "slug": "", "m": ""}
+		}
+		ctx["count"] = meta.Families[fam]
+		if err := writeJSONFile(contextPath(root, pageName), ctx); err != nil {
+			return nil, err
+		}
+	}
+	depts := make([]map[string]any, 0, len(departments))
+	for _, d := range departments {
+		depts = append(depts, map[string]any{"name": d.name, "slug": d.slug, "code": d.code, "count": meta.Departments[d.name], "url": "/search/" + d.slug})
+		pageName := "search/" + d.slug
+		ctx, ok := readJSONMapFile(contextPath(root, pageName))
+		if !ok {
+			ctx = map[string]any{"f": "pages", "id": pageName, "url": "/" + pageName, "t": d.name + " collection — NHM Data Portal migration experiment", "mode": mode, "heading": d.name + " collection", "department": d.name, "slug": d.slug, "code": d.code, "family": "", "label": "", "m": ""}
+		}
+		ctx["count"] = meta.Departments[d.name]
+		if err := writeJSONFile(contextPath(root, pageName), ctx); err != nil {
+			return nil, err
+		}
+	}
+	datasets := make([]map[string]any, 0, len(families))
+	for _, fam := range families {
+		c := famCfgMap[fam]
+		pageName := "dataset/" + c.packageName
+		ctx, ok := readJSONMapFile(contextPath(root, pageName))
+		if !ok {
+			ctx = map[string]any{"f": "pages", "id": pageName, "url": "/" + pageName, "t": "Collection " + fam, "mode": mode, "package": c.packageName, "resource_id": c.resourceID, "family": fam, "label": c.label, "count": meta.Families[fam], "m": ""}
+		}
+		ctx["count"] = meta.Families[fam]
+		if err := writeJSONFile(contextPath(root, pageName), ctx); err != nil {
+			return nil, err
+		}
+		datasets = append(datasets, ctx)
+	}
+	site["generated"] = meta.Generated
+	site["mode"] = mode
+	site["version"] = "Nift " + niftVersion
+	site["total"] = meta.Records
+	site["families"] = famCounts
+	site["departments"] = depts
+	site["datasets"] = datasets
+	if err := writeJSONFile(sitePath, site); err != nil {
+		return nil, err
+	}
+	affected := []string{"index", "search", "about", "licences", "developers"}
+	for _, fam := range families {
+		c := famCfgMap[fam]
+		affected = append(affected, "dataset/"+c.packageName, "collections/"+fam)
+	}
+	for _, d := range departments {
+		affected = append(affected, "search/"+d.slug)
+	}
+	return affected, nil
 }
 
 func runIncremental(root, mode string, changed []string) error {
@@ -1112,13 +1410,17 @@ func runIncremental(root, mode string, changed []string) error {
 	phaseTimings := os.Getenv("NIFT_R3_PHASE_TIMINGS") == "1"
 	phase := map[string]float64{}
 	addPhase := func(name string, d time.Duration) {
-		if phaseTimings { phase[name] = round6(phase[name] + d.Seconds()) }
+		if phaseTimings {
+			phase[name] = round6(phase[name] + d.Seconds())
+		}
 	}
 	tParse := time.Now()
 	events := []changeEvent{}
 	for _, p := range changed {
 		b, err := os.ReadFile(p)
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		var one changeEvent
 		if err := json.Unmarshal(b, &one); err == nil && one.Op != "" {
 			events = append(events, one)
@@ -1131,43 +1433,71 @@ func runIncremental(root, mode string, changed []string) error {
 		events = append(events, arr...)
 	}
 	addPhase("parse_events", time.Since(tParse))
-	trackedPath := filepath.Join(root, ".nift", "tracked.json")
+	batchPath := filepath.Join(root, "generated", "tracked-batch.jsonl")
+	batchLines := []string{}
+	_ = os.Remove(batchPath)
 	changesPath := filepath.Join(root, "generated", "changes.jsonl")
 	cf, err := os.Create(changesPath + ".tmp")
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	cw := bufio.NewWriterSize(cf, 1<<20)
 	routesPath := filepath.Join(root, "generated", "routes.jsonl")
 	applied := 0
 	metaPath := filepath.Join(root, "generated", "prepare-meta.json")
 	var meta metaReport
-	if b, err := os.ReadFile(metaPath); err == nil { _ = json.Unmarshal(b, &meta) }
-	if meta.Families == nil { meta.Families = map[string]int{} }
-	if meta.Departments == nil { meta.Departments = map[string]int{} }
+	if b, err := os.ReadFile(metaPath); err == nil {
+		_ = json.Unmarshal(b, &meta)
+	}
+	if meta.Families == nil {
+		meta.Families = map[string]int{}
+	}
+	if meta.Departments == nil {
+		meta.Departments = map[string]int{}
+	}
 	affectedNames := []string{}
 	deletedNames := []string{}
 	addedNames := []string{}
+	deletedSet := map[string]bool{}
+	addedSet := map[string]bool{}
 	searchChanges := 0
 	skippedUnchangedSearch := 0
+	hasAdd := false
 	tEvents := time.Now()
 	for _, ev := range events {
 		tEvent := time.Now()
 		fam := ev.Family
 		if fam == "" && ev.Record != nil {
-			if s := valString(ev.Record["_family"]); s != "" { fam = s }
+			if s := valString(ev.Record["_family"]); s != "" {
+				fam = s
+			}
 		}
-		if fam == "" { return fmt.Errorf("event missing family") }
-		if _, ok := famCfgMap[fam]; !ok { return fmt.Errorf("unknown family %s", fam) }
+		if fam == "" {
+			return fmt.Errorf("event missing family")
+		}
+		if _, ok := famCfgMap[fam]; !ok {
+			return fmt.Errorf("unknown family %s", fam)
+		}
 		rid := ev.ID
-		if rid == "" && ev.Record != nil { rid = valString(ev.Record["_id"]) }
-		if rid == "" { return fmt.Errorf("event missing id") }
-		if i := strings.LastIndex(rid, "/"); i >= 0 { rid = rid[i+1:] }
+		if rid == "" && ev.Record != nil {
+			rid = valString(ev.Record["_id"])
+		}
+		if rid == "" {
+			return fmt.Errorf("event missing id")
+		}
+		if i := strings.LastIndex(rid, "/"); i >= 0 {
+			rid = rid[i+1:]
+		}
 		name := routeName(fam, rid, mode)
 		cp := contextPath(root, name)
 		var oldSearch map[string]any
 		hadOld := false
 		if b, err := os.ReadFile(cp); err == nil {
 			var oldCtx map[string]any
-			if json.Unmarshal(b, &oldCtx) == nil { oldSearch = searchFromContext(oldCtx); hadOld = true }
+			if json.Unmarshal(b, &oldCtx) == nil {
+				oldSearch = searchFromContext(oldCtx)
+				hadOld = true
+			}
 		}
 		addPhase("read_old_context", time.Since(tEvent))
 		switch ev.Op {
@@ -1175,39 +1505,69 @@ func runIncremental(root, mode string, changed []string) error {
 			deletedNames = append(deletedNames, name)
 			os.Remove(cp)
 			os.Remove(filepath.Join(root, "public", name+".html"))
+			// nift track creates a content placeholder; untrack does not delete associated artifacts.
+			os.Remove(filepath.Join(root, "content", name+".html"))
 			tTracked := time.Now()
-			if err := rewriteTracked(trackedPath, nil, name); err != nil { return err }
+			bl, _ := json.Marshal(map[string]any{"op": "remove", "name": name})
+			batchLines = append(batchLines, string(bl))
 			addPhase("tracked_update", time.Since(tTracked))
 			ch := changeLine{Op: "delete", Old: oldSearch}
 			line, _ := json.Marshal(ch)
-			cw.Write(line); cw.WriteByte('\n')
-			if hadOld && meta.Families[fam] > 0 { meta.Families[fam]--; meta.Records--; meta.Routes-- }
-			if oldSearch != nil { if d, _ := oldSearch["dept"].(string); d != "" && meta.Departments[d] > 0 { meta.Departments[d]-- } }
-			// rewrite routes removing id
-			tRoutes := time.Now()
-			if err := rewriteRoutes(routesPath, name); err != nil { return err }
-			addPhase("routes_update", time.Since(tRoutes))
+			cw.Write(line)
+			cw.WriteByte('\n')
+			if hadOld && meta.Families[fam] > 0 {
+				meta.Families[fam]--
+				meta.Records--
+				meta.Routes--
+			}
+			if oldSearch != nil {
+				if d, _ := oldSearch["dept"].(string); d != "" && meta.Departments[d] > 0 {
+					meta.Departments[d]--
+				}
+			}
+			deletedSet[name] = true
 		case "update", "add":
-			if ev.Record == nil { return fmt.Errorf("event missing record") }
-			if valString(ev.Record["_id"]) == "" { ev.Record["_id"] = rid }
+			if ev.Op == "add" {
+				hasAdd = true
+			}
+			if ev.Record == nil {
+				return fmt.Errorf("event missing record")
+			}
+			if valString(ev.Record["_id"]) == "" {
+				ev.Record["_id"] = rid
+			}
 			tBuild := time.Now()
 			br, err := buildRecord(ev.Record, fam, mode)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			addPhase("build_record", time.Since(tBuild))
 			tWrite := time.Now()
-			if err := writeJSONFile(cp, br.ctx); err != nil { return err }
+			if err := writeJSONFile(cp, br.ctx); err != nil {
+				return err
+			}
 			addPhase("write_context", time.Since(tWrite))
-			line, _ := json.Marshal(map[string]any{"name": br.name, "title": "", "template": br.tpl})
 			if ev.Op == "add" {
 				tAdd := time.Now()
-				if !trackedContains(trackedPath, name) {
-					if err := appendTrackedLine(trackedPath, line); err != nil { return err }
-					meta.Families[fam]++; meta.Records++; meta.Routes++
-					if meta.Departments[br.dept] >= 0 { meta.Departments[br.dept]++ }
+				trackedFile := filepath.Join(root, ".nift", "tracked.json")
+				if !trackedContains(trackedFile, br.name) && !addedSet[br.name] {
+					addedSet[br.name] = true
+					bl, _ := json.Marshal(map[string]any{"op": "ensure", "name": br.name, "title": "", "template": br.tpl})
+					batchLines = append(batchLines, string(bl))
+					meta.Families[fam]++
+					meta.Records++
+					meta.Routes++
+					if meta.Departments[br.dept] >= 0 {
+						meta.Departments[br.dept]++
+					}
 					rf, err := os.OpenFile(routesPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
-					if err != nil { return err }
+					if err != nil {
+						return err
+					}
 					rl, _ := json.Marshal(map[string]any{"id": br.name, "url": br.url, "family": br.fam, "title": br.title})
-					rf.Write(rl); rf.Write([]byte("\n")); rf.Close()
+					rf.Write(rl)
+					rf.Write([]byte("\n"))
+					rf.Close()
 					addedNames = append(addedNames, br.name)
 				}
 				addPhase("tracked_routes_update", time.Since(tAdd))
@@ -1218,7 +1578,8 @@ func runIncremental(root, mode string, changed []string) error {
 			} else {
 				ch := changeLine{Op: ev.Op, Old: oldSearch, New: br.search}
 				cline, _ := json.Marshal(ch)
-				cw.Write(cline); cw.WriteByte('\n')
+				cw.Write(cline)
+				cw.WriteByte('\n')
 				searchChanges++
 			}
 		default:
@@ -1227,13 +1588,41 @@ func runIncremental(root, mode string, changed []string) error {
 		applied++
 	}
 	addPhase("process_events_total", time.Since(tEvents))
+	if len(deletedSet) > 0 {
+		tRoutes := time.Now()
+		if err := rewriteRoutesSet(routesPath, deletedSet); err != nil {
+			return err
+		}
+		addPhase("routes_update", time.Since(tRoutes))
+	}
 	tFinal := time.Now()
-	if err := cw.Flush(); err != nil { return err }
-	if err := cf.Close(); err != nil { return err }
-	if err := os.Rename(changesPath+".tmp", changesPath); err != nil { return err }
+	if err := cw.Flush(); err != nil {
+		return err
+	}
+	if err := cf.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(changesPath+".tmp", changesPath); err != nil {
+		return err
+	}
+	if len(batchLines) > 0 {
+		if err := os.WriteFile(batchPath+".tmp", []byte(strings.Join(batchLines, "\n")+"\n"), 0644); err != nil {
+			return err
+		}
+		if err := os.Rename(batchPath+".tmp", batchPath); err != nil {
+			return err
+		}
+	}
 	meta.Generated = time.Now().UTC().Format(time.RFC3339)
+	if hasAdd || len(deletedNames) > 0 {
+		baseAffected, err := refreshIncrementalBase(root, mode, &meta)
+		if err != nil {
+			return err
+		}
+		affectedNames = append(affectedNames, baseAffected...)
+	}
 	_ = writeJSONFile(metaPath, meta)
-	rep := map[string]any{"events": len(events), "applied": applied, "seconds": round3(time.Since(t0).Seconds()), "mode": mode, "affected_names": affectedNames, "added_names": addedNames, "deleted_names": deletedNames, "search_changes": searchChanges, "search_changes_skipped_unchanged": skippedUnchangedSearch, "needs_full_fallback": len(deletedNames) > 0}
+	rep := map[string]any{"events": len(events), "applied": applied, "seconds": round3(time.Since(t0).Seconds()), "mode": mode, "affected_names": affectedNames, "added_names": addedNames, "deleted_names": deletedNames, "search_changes": searchChanges, "search_changes_skipped_unchanged": skippedUnchangedSearch, "needs_full_fallback": false}
 	if phaseTimings {
 		addPhase("finalize_meta_report", time.Since(tFinal))
 		rep["phase_seconds"] = phase
@@ -1243,23 +1632,86 @@ func runIncremental(root, mode string, changed []string) error {
 
 func trackedContains(path, name string) bool {
 	f, err := os.Open(path)
-	if err != nil { return false }
+	if err != nil {
+		return false
+	}
 	defer f.Close()
 	prefix := []byte("{\"name\":\"" + name + "\"")
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 64*1024), 4*1024*1024)
 	for sc.Scan() {
-		if bytes.HasPrefix(bytes.TrimSpace(sc.Bytes()), prefix) { return true }
+		if bytes.HasPrefix(bytes.TrimSpace(sc.Bytes()), prefix) {
+			return true
+		}
 	}
 	return false
 }
 
-func rewriteRoutes(path, deleteID string) error {
+func rewriteRoutesSet(path string, deleted map[string]bool) error {
 	in, err := os.Open(path)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	tmp := path + ".tmp"
 	out, err := os.Create(tmp)
-	if err != nil { in.Close(); return err }
+	if err != nil {
+		in.Close()
+		return err
+	}
+	w := bufio.NewWriterSize(out, 1<<20)
+	sc := bufio.NewScanner(in)
+	sc.Buffer(make([]byte, 64*1024), 4*1024*1024)
+	needle := []byte("\"id\":\"")
+	for sc.Scan() {
+		line := sc.Bytes()
+		if len(line) == 0 {
+			continue
+		}
+		drop := false
+		if i := bytes.Index(line, needle); i >= 0 {
+			start := i + len(needle)
+			if j := bytes.IndexByte(line[start:], '"'); j >= 0 {
+				if deleted[string(line[start:start+j])] {
+					drop = true
+				}
+			}
+		}
+		if drop {
+			continue
+		}
+		w.Write(line)
+		w.WriteByte('\n')
+	}
+	if err := sc.Err(); err != nil {
+		in.Close()
+		out.Close()
+		os.Remove(tmp)
+		return err
+	}
+	in.Close()
+	if err := w.Flush(); err != nil {
+		out.Close()
+		os.Remove(tmp)
+		return err
+	}
+	if err := out.Close(); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
+func rewriteRoutes(path, deleteID string) error {
+	in, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	tmp := path + ".tmp"
+	out, err := os.Create(tmp)
+	if err != nil {
+		in.Close()
+		return err
+	}
 	w := bufio.NewWriterSize(out, 1<<20)
 	sc := bufio.NewScanner(in)
 	sc.Buffer(make([]byte, 64*1024), 4*1024*1024)
@@ -1268,23 +1720,40 @@ func rewriteRoutes(path, deleteID string) error {
 	idNeedle := []byte("\"id\":" + strconv.Quote(deleteID))
 	for sc.Scan() {
 		line := sc.Bytes()
-		if len(line) == 0 { continue }
-		if bytes.Contains(line, idNeedle) { continue }
-		w.Write(line); w.WriteByte('\n')
+		if len(line) == 0 {
+			continue
+		}
+		if bytes.Contains(line, idNeedle) {
+			continue
+		}
+		w.Write(line)
+		w.WriteByte('\n')
 	}
-	if err := sc.Err(); err != nil { in.Close(); out.Close(); os.Remove(tmp); return err }
+	if err := sc.Err(); err != nil {
+		in.Close()
+		out.Close()
+		os.Remove(tmp)
+		return err
+	}
 	in.Close()
-	if err := w.Flush(); err != nil { out.Close(); os.Remove(tmp); return err }
-	if err := out.Close(); err != nil { os.Remove(tmp); return err }
+	if err := w.Flush(); err != nil {
+		out.Close()
+		os.Remove(tmp)
+		return err
+	}
+	if err := out.Close(); err != nil {
+		os.Remove(tmp)
+		return err
+	}
 	return os.Rename(tmp, path)
 }
 
 func main() {
 	var opt struct {
 		root, raw, mode string
-		workers, limit int
-		changed stringFlag
-		previewOut string
+		workers, limit  int
+		changed         stringFlag
+		previewOut      string
 	}
 	flag.StringVar(&opt.root, "root", ".", "project root")
 	flag.StringVar(&opt.raw, "raw", "", "raw data root")
@@ -1294,7 +1763,9 @@ func main() {
 	flag.Var(&opt.changed, "changed", "change-event JSON file")
 	flag.StringVar(&opt.previewOut, "preview-out", "", "unused")
 	flag.Parse()
-	if opt.raw == "" { opt.raw = filepath.Join(opt.root, "..", "data", "nhm", "raw") }
+	if opt.raw == "" {
+		opt.raw = filepath.Join(opt.root, "..", "data", "nhm", "raw")
+	}
 	var err error
 	if len(opt.changed) > 0 {
 		err = runIncremental(opt.root, opt.mode, []string(opt.changed))
@@ -1308,5 +1779,6 @@ func main() {
 }
 
 type stringFlag []string
-func (s *stringFlag) String() string { return strings.Join(*s, ",") }
+
+func (s *stringFlag) String() string     { return strings.Join(*s, ",") }
 func (s *stringFlag) Set(v string) error { *s = append(*s, v); return nil }

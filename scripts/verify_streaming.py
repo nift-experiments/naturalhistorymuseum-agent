@@ -85,24 +85,20 @@ def main():
     if mismatches: errors.append(f"{mismatches} route sequence mismatches")
     checks["routes"] = {"records": total_records, "sequence_compared": seq, "base_routes": len(base_seen), "mismatches": mismatches}
     # 2. Compare tracked registry and routes streaming line by line
+    import re as _re
     tracked_n = 0; routes_n = 0; tracked_mism = 0
-    with (ROOT / ".nift/tracked.json").open(encoding="utf-8") as tf, (GEN / "routes.jsonl").open(encoding="utf-8") as rf:
-        def next_tracked():
-            for line in tf:
-                line = line.strip().rstrip(",")
-                if line.startswith('{"name":'):
-                    try: return json.loads(line).get("name")
-                    except Exception: continue
-            return None
+    tracked_raw = (ROOT / ".nift/tracked.json").read_text(encoding="utf-8")
+    tracked_iter = (m.group(1) for m in _re.finditer(r'"name":"((?:\\.|[^"\\])*)"', tracked_raw))
+    with (GEN / "routes.jsonl").open(encoding="utf-8") as rf:
         for line in rf:
             if not line.strip(): continue
             rid = json.loads(line)["id"]; routes_n += 1
-            tn = next_tracked()
+            tn = next(tracked_iter, None)
             if tn != rid:
                 tracked_mism += 1
                 if tracked_mism == 1: errors.append(f"tracked/route sequence mismatch at {routes_n-1}: {tn} vs {rid}")
             tracked_n += 1
-        while next_tracked() is not None:
+        for _tn in tracked_iter:
             tracked_n += 1; tracked_mism += 1
     if tracked_mism: errors.append(f"{tracked_mism} tracked/route mismatches")
     if tracked_n != routes_n: errors.append(f"tracked count {tracked_n} != routes {routes_n}")

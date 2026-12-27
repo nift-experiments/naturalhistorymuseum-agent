@@ -97,6 +97,83 @@ def delete_one(name: str) -> bool:
     return False
 
 
+def delete_many(names: list[str]) -> list[Path]:
+    if not names:
+        return files()
+    pending = {url_for(n): n for n in names}
+    files_list = files()
+    removed_any = False
+    for p in list(files_list):
+        text = read_text(p)
+        lines = text.splitlines()
+        out_lines = []
+        changed = False
+        for line in lines:
+            if "<loc>" in line and "</loc>" in line:
+                url = line.split("<loc>", 1)[1].split("</loc>", 1)[0]
+                if url in pending:
+                    pending.pop(url)
+                    changed = True
+                    continue
+            out_lines.append(line)
+        if changed:
+            if sum(1 for line in out_lines if "<url>" in line) == 0:
+                p.unlink()
+                files_list = [x for x in files_list if x != p]
+                removed_any = True
+            else:
+                write_text(p, "\n".join(out_lines) + "\n")
+        if not pending:
+            break
+    if pending:
+        raise RuntimeError(f"deleted URLs not found in sitemap: {len(pending)}")
+    if removed_any:
+        write_index(files_list, write_robots=True)
+    return files_list
+
+def add_many(names: list[str]) -> list[Path]:
+    if not names:
+        return files()
+    files_list = files()
+    if not files_list:
+        raise RuntimeError("no sitemap files")
+    last = files_list[-1]
+    text = read_text(last)
+    parts = text.rsplit("</urlset>", 1)
+    if len(parts) != 2:
+        raise RuntimeError(f"malformed sitemap {last.name}")
+    head, tail = parts[0], "</urlset>" + parts[1]
+    count = text.count("<url>")
+    changed = False
+    created_new = False
+    nums = []
+    for p in files_list:
+        try:
+            nums.append(int(p.name.split("-")[1].split(".")[0]))
+        except Exception:
+            pass
+    part_index = max(nums) if nums else len(files_list)
+    for name in names:
+        entry = f"<url><loc>{esc(url_for(name))}</loc></url>\n"
+        if count >= MAX:
+            write_text(last, head + tail)
+            part_index += 1
+            last = OUT / f"sitemap-{part_index:05d}.xml.gz"
+            files_list.append(last)
+            head = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            tail = "</urlset>\n"
+            count = 0
+            created_new = True
+        head += entry
+        count += 1
+        changed = True
+    if changed:
+        write_text(last, head + tail)
+    if created_new:
+        write_index(files_list, write_robots=True)
+    return files_list
+
+
 def full_fallback(reason: str) -> None:
     print(f"incremental sitemap update fallback: {reason}", file=sys.stderr)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "build_sitemaps.py")], cwd=ROOT, check=True)
@@ -112,11 +189,8 @@ def main() -> None:
         report = json.loads(REPORT.read_text()) if REPORT.exists() else {}
         if not report or not (OUT / "sitemap-index.xml").exists():
             raise RuntimeError("missing baseline sitemap report/index")
-        for n in a.delete:
-            if not delete_one(n):
-                raise RuntimeError(f"deleted URL not found in sitemap: {n}")
-        for n in a.add:
-            add_one(n)
+        files_list = delete_many(a.delete)
+        add_many(a.add)
         files_list = files()
         urls = int(report.get("urls", 0)) - len(a.delete) + len(a.add)
         meta = json.loads((GEN / "prepare-meta.json").read_text()) if (GEN / "prepare-meta.json").exists() else {}

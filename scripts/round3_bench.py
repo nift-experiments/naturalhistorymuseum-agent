@@ -377,6 +377,16 @@ def structural_snapshot() -> dict:
             "routes_sha256": sha256_file(GEN / "routes.jsonl")}
 
 
+def structural_semantic_snapshot() -> dict:
+    """Registry bytes may be compacted by native tracking mutations; compare content semantics."""
+    meta = jload(GEN / "prepare-meta.json")
+    tracked_bytes = (ROOT / ".nift" / "tracked.json").read_bytes()
+    return {"meta_records": meta.get("records"), "meta_routes": meta.get("routes"),
+            "meta_families": meta.get("families"),
+            "tracked_count": tracked_bytes.count(b'"name":"'),
+            "routes_sha256": sha256_file(GEN / "routes.jsonl")}
+
+
 def file_rollup(metas: list[dict], mo: str) -> dict:
     ctx_h, out_h = hashlib.sha256(), hashlib.sha256()
     missing_ctx = missing_out = 0
@@ -1084,7 +1094,7 @@ def cmd_bench_sessions(a):
     used_entries = entriesC[:idx]
     namesC = names_for_metas(dummy_metas(used_entries), mo) + [route_name("specimens", synth_id, mo)]
     base_filesC = file_rollup(dummy_metas(used_entries), mo); base_dbC = db_fingerprint(namesC)
-    base_structC = structural_snapshot()
+    base_structC = structural_semantic_snapshot()
     obsC = []; markersC = []; markersC_pre = []
     reset_state(); t0 = time.perf_counter()
     for li, (label, evs, metas) in enumerate(mixed_steps):
@@ -1104,7 +1114,7 @@ def cmd_bench_sessions(a):
     absC = files_absent(markersC, mo)
     restored_filesC = file_rollup(dummy_metas(used_entries), mo) == base_filesC
     restored_dbC = db_fingerprint(namesC) == base_dbC
-    restored_structC = (structural_snapshot() == base_structC)
+    restored_structC = (structural_semantic_snapshot() == base_structC)
     cleanupC.update({"synthetic_absent": synth_abs, "synthetic_search_absent": db_marker_fts_count(synth_marker) == 0,
                      "markers_absent": absC, "files_restored": restored_filesC, "search_restored": restored_dbC,
                      "structure_restored": restored_structC})

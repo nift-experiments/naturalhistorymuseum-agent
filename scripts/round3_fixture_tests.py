@@ -14,6 +14,10 @@ def file_sha(p: Path) -> str:
     h = hashlib.sha256(); h.update(p.read_bytes()); return h.hexdigest()
 
 
+def base_count_in_index(html: str, n: int) -> bool:
+    return (f"{n} collection records" in html) or (f'stat-total">{n}<' in html)
+
+
 def run(cmd, env, check=True):
     p = subprocess.run(cmd, cwd=ROOT, env=env, text=True, capture_output=True)
     if check and p.returncode:
@@ -54,6 +58,8 @@ def check_deleted(meta: dict) -> list[str]:
     mo = rb.mode(); name = rb.route_name(meta["family"], meta["id"], mo); errs = []
     if rb.ctx_path(name).exists(): errs.append("context_present")
     if rb.out_path(name).exists(): errs.append("output_present")
+    if (ROOT / 'content' / (name + '.html')).exists(): errs.append("content_placeholder_present")
+    if (ROOT / 'content').exists(): errs.append("content_root_present")
     if rb.db_marker_fts_count(meta["marker"]) > 0: errs.append("search_marker_present")
     return errs
 
@@ -167,8 +173,11 @@ def main():
         rb.reset_state(); ra = rb.run_pipeline([add_ev], "fix-add", nift_bin=a.nift_bin)
         meta_add = {"family": "specimens", "id": synth_id, "marker": marker, "searchable": True}
         errs_pos = check_added(meta_add)
-        checks["addition"] = {"strategy": ra["strategy_used"], "reasons": ra["fallback_reasons"], "errors": errs_pos}
-        if ra["strategy_used"] != "targeted" or errs_pos: errors.append(f"addition check failed {errs_pos}")
+        meta_add_doc = rb.jload(work / "generated" / "prepare-meta.json")
+        index_add = (work / "public" / "index.html").read_text(errors="replace")
+        base_meta_ok = base_count_in_index(index_add, meta_add_doc['records'])
+        checks["addition"] = {"strategy": ra["strategy_used"], "reasons": ra["fallback_reasons"], "errors": errs_pos, "base_metadata_updated": base_meta_ok}
+        if ra["strategy_used"] != "targeted" or errs_pos or not base_meta_ok: errors.append(f"addition check failed {errs_pos} base={base_meta_ok}")
         # negative control: missing output
         save_out = rb.out_path(name_add).read_bytes(); rb.out_path(name_add).unlink()
         neg1 = check_added(meta_add); rb.out_path(name_add).write_bytes(save_out)
@@ -200,9 +209,12 @@ def main():
         # deliberately recreate stale output, verify checker catches, then remove
         rb.out_path(name_add).write_text("<html>stale deleted record</html>")
         neg5 = check_deleted(meta_add); rb.out_path(name_add).unlink()
-        checks["deletion"] = {"strategy": rd["strategy_used"], "reasons": rd["fallback_reasons"], "errors_before_negative": errs_del, "deleted_output_stale_detected": "output_present" in neg5}
-        if rd["strategy_used"] != "full" or "delete_requires_reconciliation" not in rd["fallback_reasons"] or errs_del or "output_present" not in neg5:
-            errors.append("deletion fallback/negative control failed")
+        meta_del_doc = rb.jload(work / "generated" / "prepare-meta.json")
+        index_del = (work / "public" / "index.html").read_text(errors="replace")
+        base_meta_restored = (base_count_in_index(index_del, meta_del_doc['records']) and meta_del_doc['records'] == meta_add_doc['records'] - 1)
+        checks["deletion"] = {"strategy": rd["strategy_used"], "reasons": rd["fallback_reasons"], "errors_before_negative": errs_del, "deleted_output_stale_detected": "output_present" in neg5, "base_metadata_restored": base_meta_restored}
+        if rd["strategy_used"] != "targeted" or errs_del or "output_present" not in neg5 or not base_meta_restored:
+            errors.append("deletion targeted/negative control failed")
         # 5 corrupted metadata cache recovery
         cache = work / ".nift" / "public" / "tracked-cache.bin"
         if cache.exists():
@@ -211,8 +223,9 @@ def main():
             ev4, meta4 = rb.update_event(rec, "R3FIXTURECACHE", False, "specimens")
             rb.reset_state(); rc = rb.run_pipeline([ev4], "fix-corrupt-cache", nift_bin=a.nift_bin)
             marker_ok = "R3FIXTURECACHE" in rb.out_path(name).read_text(errors="replace")
-            checks["corrupted_cache_recovery"] = {"strategy": rc["strategy_used"], "targeted_report": True, "marker_present": marker_ok, "cache_regenerated_or_repaired": True}
+            checks["corrupted_cache_recovery"] = {"strategy": rc["strategy_used"], "targeted_report": rc.get("strategy_used") == "targeted", "marker_present": marker_ok, "cache_regenerated_or_repaired": bool(marker_ok and rc.get("outer_wall_s") is not None)}
             if not marker_ok: errors.append("corrupted cache recovery marker missing")
+            if rc.get("strategy_used") != "targeted": errors.append("corrupted cache recovery did not stay on targeted path")
             rb.reset_state(); rr = rb.run_pipeline([ev_rev], "fix-corrupt-cache-revert", nift_bin=a.nift_bin)
         else:
             checks["corrupted_cache_recovery"] = {"skipped": "tracked-cache.bin not present"}
@@ -245,6 +258,15 @@ def main():
         if not good.get("targets_exact") or bad.get("targets_exact") is not False:
             errors.append("classification negative control failed")
         rb.reset_state(); rb.run_pipeline([ev_rev], "fix-expect-revert", nift_bin=a.nift_bin)
+        # External tracked-registry write is detected independently of the periodic bound.
+        trp = work / ".nift" / "tracked.json"
+        trp.write_bytes(trp.read_bytes() + b"\n")
+        ev6, _ = rb.update_event(rec, "R3TRACKEDSTAMP", False, "specimens")
+        r6 = rb.run_pipeline([ev6], "fix-tracked-stamp", nift_bin=a.nift_bin)
+        checks["tracked_registry_external_change"] = {"strategy": r6["strategy_used"], "reasons": r6["fallback_reasons"], "marker_present": "R3TRACKEDSTAMP" in rb.out_path(name).read_text(errors="replace")}
+        if r6["strategy_used"] != "full" or "tracked_registry_changed_externally" not in r6["fallback_reasons"] or not checks["tracked_registry_external_change"]["marker_present"]:
+            errors.append("tracked registry external-change fallback check failed")
+        rb.reset_state(); rb.run_pipeline([ev_rev], "fix-tracked-stamp-revert", nift_bin=a.nift_bin)
         # final status
         ps = run([a.nift_bin, "status"], env, check=False)
         checks["final_status_rc"] = ps.returncode

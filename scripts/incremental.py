@@ -2,11 +2,11 @@
 """Apply change events through preparation, Nift, search and sitemaps.
 
 Strategy semantics (no silent shortcut):
-- ``auto`` (default) uses a targeted Nift build only when the exact affected
-  tracked names are supplied by preparation, no delete/shared-dependency change
-  is present, and a trusted state exists. Otherwise it falls back to the normal
+- ``auto`` (default) uses a targeted Nift build when the exact affected
+  tracked names are supplied by preparation, no shared-dependency change is
+  present, and a trusted state exists. Otherwise it falls back to the normal
   complete incremental ``nift build``.
-- ``targeted`` asks for the fast path, but still falls back for deletes,
+- ``targeted`` asks for the fast path, but still falls back for
   template/config changes or missing preparation names.
 - ``full`` always runs the complete incremental Nift build.
 
@@ -77,6 +77,62 @@ def parse_events(paths: list[str]) -> list[dict]:
     return events
 
 
+def tracked_registry_stamp() -> list[int] | None:
+    try:
+        st = (ROOT / ".nift" / "tracked.json").stat()
+        return [st.st_size, st.st_mtime_ns, st.st_ctime_ns, st.st_ino, st.st_dev]
+    except OSError:
+        return None
+
+
+def content_artifact_path(name: str) -> Path:
+    """Path Nift may create for a newly tracked page content placeholder."""
+    content_dir = "content/"
+    content_ext = ".html"
+    try:
+        cfg = json.loads((ROOT / ".nift" / "config.json").read_text()).get("config", {})
+        content_dir = cfg.get("content-dir", content_dir)
+        content_ext = cfg.get("content-ext", content_ext)
+    except Exception:
+        pass
+    return (ROOT / content_dir / (name + content_ext)).resolve()
+
+
+def cleanup_tracking_content_artifacts(names: list[str]) -> None:
+    """Nift track creates content placeholders; optional-content migrations have no
+    content tree, and leaving the content/ path (or a placeholder) invalidates
+    every page whose optional-content root was previously absent. Remove the
+    placeholders and prune empty directories back to the content root."""
+    if not names:
+        return
+    content_dir = "content/"
+    try:
+        cfg = json.loads((ROOT / ".nift" / "config.json").read_text()).get("config", {})
+        content_dir = cfg.get("content-dir", content_dir)
+    except Exception:
+        pass
+    root_content = (ROOT / content_dir).resolve()
+    for name in names:
+        try:
+            p = content_artifact_path(name)
+            if p.is_file():
+                p.unlink()
+            parent = p.parent
+            while parent != root_content and parent.is_dir():
+                try:
+                    parent.rmdir()
+                except OSError:
+                    break
+                parent = parent.parent
+            if root_content.is_dir():
+                try:
+                    root_content.rmdir()
+                except OSError:
+                    pass
+        except OSError:
+            pass
+
+
 def load_state() -> dict:
     try: return json.loads(STATE.read_text())
     except Exception: return {}
@@ -93,7 +149,7 @@ def main() -> None:
     ap.add_argument("--strategy", choices=["auto", "targeted", "full"], default="auto")
     ap.add_argument("--skip-build", action="store_true")
     ap.add_argument("--skip-search", action="store_true")
-    ap.add_argument("--max-targeted", type=int, default=20)
+    ap.add_argument("--max-targeted", type=int, default=1000)
     ap.add_argument("--max-age", type=float, default=3600.0, help="seconds before auto forces a full reconciliation")
     ap.add_argument("--decide-only", action="store_true", help="evaluate strategy and report decision without mutating outputs")
     a = ap.parse_args()
@@ -113,8 +169,10 @@ def main() -> None:
         fp = shared_fingerprint()
         reasons = []
         targets = []
+        saved_stamp = state.get("tracked_registry_stamp")
+        if saved_stamp is not None and saved_stamp != tracked_registry_stamp():
+            reasons.append("tracked_registry_changed_externally")
         if a.strategy == "full": reasons.append("explicit_full")
-        if has_delete: reasons.append("delete_requires_reconciliation")
         if not state.get("shared_fingerprint") and a.strategy != "targeted": reasons.append("no_trusted_state")
         elif state.get("shared_fingerprint") != fp: reasons.append("shared_dependency_changed")
         if state and state.get("targeted_since_full", 0) >= a.max_targeted: reasons.append("max_targeted_reached")
@@ -127,17 +185,26 @@ def main() -> None:
         prep_report = json.loads(prep_report_path.read_text())
     except Exception:
         prep_report = {}
+    state = load_state()
+    saved_stamp = state.get("tracked_registry_stamp")
+    external_registry_change = saved_stamp is not None and saved_stamp != tracked_registry_stamp()
+    batch_path = ROOT / "generated" / "tracked-batch.jsonl"
+    if batch_path.exists() and batch_path.stat().st_size > 0:
+        stages["tracking_registry"] = run([NIFT, "track", "--batch", str(batch_path)])
+    post_registry_stamp = tracked_registry_stamp()
     targets = [str(x) for x in prep_report.get("affected_names", [])]
     deleted = prep_report.get("deleted_names", [])
     added_names = prep_report.get("added_names", [])
-    state = load_state()
+    cleanup_tracking_content_artifacts([str(x) for x in added_names + deleted])
     fp = shared_fingerprint()
+    targets = list(dict.fromkeys(targets))
+    expected_update_targets = sum(1 for op in ops if op in ("update", "add"))
     reasons = []
     if a.strategy == "full": reasons.append("explicit_full")
-    if has_delete or deleted: reasons.append("delete_requires_reconciliation")
+    if external_registry_change: reasons.append("tracked_registry_changed_externally")
     if prep_report.get("needs_full_fallback"): reasons.append("prepare_requested_fallback")
-    if not targets and not has_delete: reasons.append("no_exact_targets")
-    if len(targets) != len([e for e in events if e.get("op") in ("update", "add")]) and not reasons:
+    if not targets: reasons.append("no_exact_targets")
+    if not has_add and not has_delete and len(targets) != expected_update_targets:
         reasons.append("prepare_target_count_mismatch")
     if not state.get("shared_fingerprint"):
         if a.strategy == "targeted": reasons.append("explicit_targeted_without_state")
@@ -145,7 +212,7 @@ def main() -> None:
     elif state.get("shared_fingerprint") != fp: reasons.append("shared_dependency_changed")
     if state and state.get("targeted_since_full", 0) >= a.max_targeted: reasons.append("max_targeted_reached")
     if state and time.time() - float(state.get("last_full_epoch", 0)) > a.max_age: reasons.append("reconcile_age_reached")
-    # explicit targeted still must not bypass deletes or shared-dependency changes
+    # explicit targeted may still not bypass shared-dependency changes
     if a.strategy == "targeted":
         reasons = [r for r in reasons if r not in ("explicit_targeted_without_state", "no_trusted_state")]
     decision = "full" if reasons else "targeted"
@@ -164,6 +231,7 @@ def main() -> None:
             state["targeted_since_full"] = 0
             state["last_full_epoch"] = time.time()
         state["shared_fingerprint"] = fp
+        state["tracked_registry_stamp"] = post_registry_stamp
         state["last_success_epoch"] = time.time()
         save_state(state)
     changes = ROOT / "generated" / "changes.jsonl"

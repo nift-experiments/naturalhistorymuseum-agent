@@ -314,11 +314,16 @@ Then read feature documentation only when the task requires it, for example:
 
 Prefer documented Nift behaviour and the existing project structure over guessing based on another website generator or framework.
 
-## Campaign handover — Natural History Museum London
+## Campaign handover — Natural History Museum London (round four, v4.22.0)
 
-- Mode: `agent`. Nift v4.20.0.
-- Raw snapshot lives outside Git at `/root/data/nhm/raw` with `manifest.json`.
-- Entry points: `scripts/fetch_data.py`, `scripts/prepare.py` (Go engine in `scripts/prepare_go`), `scripts/build_search.py`, `scripts/build_sitemaps.py`, `scripts/incremental.py`, `scripts/verify.py`, `scripts/verify_parity.py`, `scripts/verify_incremental.py`.
-- Full build: prepare 499.37 s; Nift 1967.97 s at 4792.957 MiB peak RSS; search 319.79 s; output 30826544283 bytes.
-- Raw evidence: `investigation/evidence/`. Report: https://lab.nift.dev/sites/naturalhistorymuseum/.
-- Known divergences: `investigation/KNOWN-DIVERGENCES.md`. Do not commit raw snapshots or generated output.
+- Mode: `agent`. Controlled baseline: Nift v4.21.0 (SHA-256 `38185e85…`); round four: officially published Nift v4.22.0 (SHA-256 `3e890ff1…`, release commit `fb45607e`); Nift core unchanged.
+- Raw snapshot: `d48dee823f2a58874751fe8c3e4a29f18207ff6544b9419479df384ef86e40db` (7,204,791 records; 7,204,807 tracked pages).
+- Entry points: `scripts/fetch_data.py`, `scripts/prepare.py` (Go engine in `scripts/prepare_go`), `scripts/build_search.py`, `scripts/build_sitemaps.py`, `scripts/incremental.py`, `scripts/update_search.py`, `scripts/update_sitemaps.py`, `scripts/verify.py`, `scripts/verify_parity.py`, `scripts/verify_incremental.py`, `scripts/verify_fast.py`, `scripts/verify_streaming.py`, and round-four harnesses/tests (`scripts/v422_bench.py`, `scripts/v422_feature_tests.py`, `scripts/stage_tests.py`, `scripts/screen_matrix.py`, `scripts/screen_threads.py`, `scripts/tracking_bench.py`, `scripts/tracking_interruption_test.py`, `scripts/targeted_clean.py`, `scripts/global_template_test.py`, `scripts/xmachine_test.py`, `scripts/round3_fixture_tests.py`, `scripts/round3_interruption_test.py`).
+- Full Nift build (7,204,807 pages): v4.21 legacy 32.54 min at 4842516 KiB peak RSS; v4.22 legacy 32.28 min at 4908304 KiB; v4.22 VM require 21.88 min at 4548924 KiB. Outputs are byte-identical across all three within this migration (manifest digest matching across renderers).
+- Global incremental (7.2M pages): v4.21 settled no-op 28.7 s, status 22.0 s; v4.22 legacy settled no-op 11.7 s, status 10.7 s, dirty 1/1,000 29.1 s/23.9 s.
+- Complete publication: single edit 0.196 s v4.21 → 0.074 s v4.22 legacy / 0.087 s VM; 1,000 contiguous 1.33 s / 1.09 s; 1,000 random 1.80 s / 1.49 s.
+- Native targeted command wall (clean): specimen 0.021 s, complex 0.021 s, VM spec 0.023 s (standalone wall is sensitive to host page-cache state; agent clean probes measured ~21–23 ms while faithful probes ran hot after full-tree manifest validation); Nift-only single-target stage inside complete publication 0.009 s legacy / 0.013 s VM; `/` is not tracking (root tracked as `index`).
+- Complete additions: 44.5 s v4.21 → 0.196 s legacy / 0.234 s VM for one record; 2.58 s legacy for 1,000. Deletions: 89.0 s v4.21 → 6.14 s legacy / 5.92 s VM for one; 1,000 6.40 s. The residual deletion cost is migration route-inventory rewriting (1.93 s) + sitemap scanning (3.96 s), not Nift; cleanup after 1,000-record mutations took up to 66.2 s (across legacy and VM integrated runs; legacy-only 59.0 s).
+- Migration integration: `generated/tracked-batch.jsonl` + `nift track --batch`, targeted delete, derived base-page refresh, explicit content placeholder/empty content-root cleanup, one-pass route rewrite and batched sitemap updates. Never edit `.nift/tracked.json` directly; external registry writes force full reconciliation. Agent sessions were rerun with semantic structural comparison after registry compaction; the original structural byte check and semantic rerun are both retained in evidence.
+- Renderer/mode: VM is opt-in (`NIFT_VM_TEMPLATES=require` for certified builds); legacy default. Incremental modes: modified usually fastest locally but timestamp-based; hash conservative; hybrid-exp experimental cross-machine; hash/hybrid both pay hashing and screening did not show uniform domination (hybrid was faster than hash in several checks). Agent retains 1,000-op targeted default with 1 h age guard; faithful retains 20-op default. Details and limitations: `docs/ROUND-FOUR.md` and `investigation/evidence/round-four.json`.
+- Report: https://lab.nift.dev/sites/naturalhistorymuseum/. Known divergences: `investigation/KNOWN-DIVERGENCES.md`. Do not commit raw snapshots or generated output.

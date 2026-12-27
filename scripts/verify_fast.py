@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bounded-memory full-corpus verification: counts, streaming route checks, random raw-page parity, HTML checks, search."""
+"""Full-corpus verification: counts, route/tracked sequence checks, random raw-page parity, HTML checks and search integrity."""
 from __future__ import annotations
 import argparse, html as htmlmod, json, os, random, re, sqlite3, sys, time
 from collections import Counter
@@ -39,23 +39,11 @@ def main():
             if rn is not None and rn != expected.get(fam):
                 errors.append(f"raw/prepared count mismatch {fam}: {rn} != {expected.get(fam)}")
     # streaming tracked and routes (avoid dict lists)
-    tracked_count = 0; tracked_names = set(); base_names = set()
-    with (ROOT / ".nift" / "tracked.json").open(encoding="utf-8") as f:
-        for line in f:
-            line = line.strip().rstrip(",")
-            if not line.startswith('{"name":"'):
-                continue
-            try:
-                obj = json.loads(line)
-            except Exception:
-                # tolerate line with trailing comma removed above
-                try: obj = json.loads(line + "}")
-                except Exception: continue
-            nm = obj.get("name")
-            if nm is None: continue
-            tracked_count += 1; tracked_names.add(nm)
-            if obj.get("template") and not (nm.startswith("specimens/") or nm.startswith("indexlots/") or nm.startswith("artefacts/") or nm.startswith("dataset/")):
-                base_names.add(nm)
+    import re as _re
+    tracked_raw = (ROOT / ".nift" / "tracked.json").read_text(encoding="utf-8")
+    tracked_count = 0
+    for _m in _re.finditer(r'"name":"((?:\\.|[^"\\])*)"', tracked_raw):
+        tracked_count += 1
     routes_by_fam = Counter(); route_ids = set(); dup = 0; total_routes = 0
     with (GEN / "routes.jsonl").open(encoding="utf-8") as f:
         for line in f:

@@ -404,3 +404,72 @@ A faithful migration achieves source parity first. Once the constraints are
 understood, a subsequent native-Nift evolution may simplify the architecture -
 but do not strip away a compatibility stage until parity is proven and the
 simplification is explicitly authorized.
+
+
+## Round-four v4.22 operating configuration (NHM London)
+
+The v4.22 campaign kept Nift core unchanged and updated migration scripts for
+the new core capabilities. See `docs/ROUND-FOUR.md` for evidence and
+`investigation/evidence/round-four.json` for raw data.
+
+### Recommended build configuration
+
+- Keep `optional-content: true`, `build-threads: 4` as the conservative
+  controlled default (valid 50k screening found 6–8 threads faster for full
+  builds on the 6-vCPU host; Go prepare 4 workers was fastest; 6 is a
+  production candidate), and `content-dir: content/`, `content-ext: .html` with no
+  tracked content placeholder files. Never leave an empty `content/` tree:
+  the path going from absent to present invalidates every optional-content
+  page.
+- `incremental-mode: "modified"` for local development and clean publication;
+  `"hash"` for conservative content-hash verification or whenever files may be
+  timestamp-preserving edited; `"hybrid-exp"` only as an opt-in experimental
+  mode for relocated/cross-machine publication after reading its limits.
+- Use legacy renderer for ordinary targeted development. For full builds and
+  large batches use `NIFT_VM_TEMPLATES=require` after confirming admission;
+  `NIFT_VM_TEMPLATES=fallback` is a compatibility escape hatch, not the
+  preferred certification path. VM compilation is paid per process, so legacy
+  can be slightly faster for a single targeted page.
+
+### Workflows
+
+- **Full publication:** `python3 scripts/prepare.py --raw ... --workers 6`,
+  `python3 scripts/build_search.py`, `python3 scripts/build_sitemaps.py`, and
+  `NIFT_VM_TEMPLATES=require nift build --all`. Keep phase timings and peak RSS
+  in evidence; search construction and Go preparation are the largest non-Nift
+  stages.
+- **Global incremental:** `nift build` for shared-dependency/config checks,
+  no-op validation, untrusted writers and periodic reconciliation; use
+  `nift status` to inspect causes. The incremental runner falls back to a full
+  build on shared template/config changes, missing trust, periodic bounds and
+  external tracked-registry changes.
+- **Targeted development:** apply a genuine context/template change then
+  `nift build <tracked-name>` (root page is `index`, not `/`); use
+  `scripts/incremental.py` for complete publication (preparation, tracking,
+  Nift, search, sitemaps). Never label a custom shortcut as a native Nift
+  targeted build.
+- **Tracking adds/deletes:** prepare emits `generated/tracked-batch.jsonl`
+  (`ensure`/`remove`); `incremental.py` applies it with `nift track --batch`.
+  The pipeline explicitly cleans content placeholders, outputs and contexts
+  for deleted routes, refreshes base metadata pages, rewrites the route
+  inventory once and batches sitemap updates. Direct `nift untrack` alone does
+  not delete artifacts.
+- **Cross-machine:** prefer `hybrid-exp` where its experimental contract is
+  acceptable; otherwise `hash` is conservative across mtimes/paths. Transfer
+  the project including `.nift`, generated contexts/search/sitemaps and public
+  output; verify first no-op, timestamp-only changes, a real edit, add/delete
+  and corrupt-cache recovery, and keep transfer/extraction outside Nift timing.
+
+### Verification and limitations
+
+Run `round3_fixture_tests.py`, `v422_feature_tests.py`, interruption/recovery
+tests, then `verify_incremental.py`, `verify_fast.py`, `verify_parity.py` and
+`verify_streaming.py`; compare full-output manifests across renderers/modes.
+The faithful default keeps the conservative 20-operation reconciliation bound;
+agent automation defaults to 1,000 operations with the 1 h age guard. Do not
+promise sub-second deletions until the migration-side one-pass route rewrite
+(measured ~2 s agent / ~4 s faithful) and sitemap scan (~4 s / ~6 s) are
+replaced or deferred; do not promise uniform targeted latency while active
+tracking overlays cause occasional metadata-cache rebuild spikes. Remaining
+core opportunities are recorded in `docs/ROUND-FOUR.md` and the round-four
+handover.
