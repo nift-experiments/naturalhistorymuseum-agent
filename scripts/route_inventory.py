@@ -44,7 +44,7 @@ def _load_overlay(overlay: Path) -> tuple[set[str], dict[str, dict]]:
                 added.pop(rid, None)
                 deleted.add(rid)
             elif op == "add":
-                deleted.add(rid)
+                deleted.discard(rid)
                 added[rid] = {
                     "id": rid,
                     "url": obj.get("url", "/" + rid.lstrip("/")),
@@ -58,6 +58,7 @@ def iter_routes(base: Path | None = None, overlay: Path | None = None):
     base = base or BASE
     overlay = overlay or OVERLAY
     deleted, added = _load_overlay(overlay)
+    remaining = dict(added)
     if base.exists():
         with base.open(encoding="utf-8") as f:
             for line in f:
@@ -65,10 +66,14 @@ def iter_routes(base: Path | None = None, overlay: Path | None = None):
                 if not line:
                     continue
                 r = json.loads(line)
-                if r.get("id") in deleted:
+                rid = r.get("id")
+                if rid in deleted:
                     continue
-                yield r
-    for r in added.values():
+                if rid in remaining:
+                    yield remaining.pop(rid)
+                else:
+                    yield r
+    for r in remaining.values():
         yield r
 
 
@@ -85,6 +90,7 @@ def iter_names(base: Path | None = None, overlay: Path | None = None):
     base = base or BASE
     overlay = overlay or OVERLAY
     deleted, added = _load_overlay(overlay)
+    remaining = set(added)
     if base.exists():
         with base.open("rb") as f:
             for line in f:
@@ -104,8 +110,9 @@ def iter_names(base: Path | None = None, overlay: Path | None = None):
                     rid = line[i:j].decode("utf-8") if j >= 0 else None
                 if not rid or rid in deleted:
                     continue
+                remaining.discard(rid)
                 yield rid
-    for rid in added:
+    for rid in remaining:
         yield rid
 
 

@@ -314,6 +314,20 @@ Then read feature documentation only when the task requires it, for example:
 
 Prefer documented Nift behaviour and the existing project structure over guessing based on another website generator or framework.
 
+## Campaign handover — Natural History Museum London (round six, v4.24.0)
+
+- Official published Nift v4.24.0 Linux binary (archive SHA-256 `704d397f…`, executable `43f8c776…`), verified against GitHub `SHA256SUMS`; Nift core unchanged. Same pinned snapshot `d48dee82…` (7,204,791 records; 7,204,807 pages).
+- Full builds (paired same-host, 8 threads): agent v4.23 VM 8.09 min / 4.46 GiB → v4.24 VM 8.52 min / 3.99 GiB; v4.24 legacy 12.62 min / 3.99 GiB. Memory reduction at 7.2M is real but modest (~8–11%), not the 44% synthetic-fixture figure.
+- Targeted builds restored to milliseconds at full scale: specimen 6.83 ms VM / 6.16 ms legacy, 10 targets 9.35 ms, 100 targets 36.92 ms, RSS ~77.2 MiB; v4.23 paired target was 1014.67 ms. `/` is not tracked; root page is `index`.
+- Global incremental: settled no-op 1.77 s, status 1.74 s, dirty 1/10/100/1,000 pages 7.91 s/7.78 s/7.78 s/7.85 s.
+- Complete pipeline: update 1 0.101 s; add 1/1,000/10,000 0.228 s/0.858 s/9.95 s; delete 1/1,000/10,000 0.227 s/0.605 s/7.85 s; genuine deletions and restores matched original output hashes, search/facets and deterministic sitemap hashes.
+- Cancellation/recovery: full 7.2M agent 50% SIGTERM preserved 3,603,727 completed pages, resumed exactly remaining 3,601,080 with 0 unnecessary rebuilds, restored all 100 sample hashes; signal-to-exit 14.4 s, resume peak RSS 6.08 GiB (higher than fresh full build 3.99 GiB). 100k subsets both migrations at 10/50/90% recovered with 0 unnecessary rebuilds; SIGKILL recovery test passed.
+- Migration-owned fixes: deterministic mtime=0 incremental sitemap gzip, parallel affected sitemap part updates, canonical 50k part coalescing on deletion, route-overlay order preservation for delete-and-restore, semantic-order verification option after genuine restores. Host inode limit matters: one 7.2M project uses ~7.2M contexts + ~7.2M outputs; keep one full project per filesystem or allocate enough inodes.
+- Hardware: 8-vCPU dedicated EPYC 9845/EPYC 7713 and shared EPYC 7713 measured; 4-vCPU/8 GiB and 4-vCPU/96 GiB highmem measured on 1M/2M subsets (96 GiB cache reduced 2M full build 392→305 s by avoiding ~19.8M filesystem inputs). Plans above 8 dedicated vCPUs remained blocked by account plan limits (g6-standard-16, g6-dedicated-16/32, g7-dedicated-32-16, g8-dedicated-32-16, g7-highmem-8 HTTP 400); exact responses in `hardware_probe.json`.
+- Verification passed: incremental, fast, parity, semantic streaming after restore, basic, fixture/feature suites, matrix digests, 100k SIGKILL recovery, static accessibility checks (1,000 pages/mode). Preserve `investigation/evidence/`, never commit raw snapshots or generated output.
+- Infrastructure: all campaign instances deleted and verified HTTP 404; 14.4886 instance-hours / $4.0242 (receipt in `investigation/evidence/round-six.json` and campaign evidence).
+
+
 ## Campaign handover — Natural History Museum London (round five, v4.23.0)
 
 - Official published Nift v4.23.0 Linux binary (archive SHA-256 `48bc477c…`, executable `0cc22a83…`, release commit `5f36485`), verified against GitHub `SHA256SUMS`; v4.22 binary used for paired 50k comparison; Nift core unchanged.

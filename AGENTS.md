@@ -78,3 +78,11 @@ Read `docs/ROUND-FOUR.md`, `HANDOVER.md`, `MIGRATION.md` and
 - Route removals are recorded in `generated/routes-overlay.jsonl`; sitemaps are range-partitioned with `generated/sitemap-parts.json` and updated only for affected files. Do not edit route/sitemap manifests by hand; use `scripts/route_inventory.py` compaction deliberately if needed.
 - `NIFT_TRACKING_OVERLAY_MAX_OPS`/`NIFT_TRACKING_OVERLAY_MAX_BYTES` are explicit maintenance-compaction controls (ignored below 8 ops / 4 KiB); do not compact after every small change.
 - Run round-five fixture/feature tests and all four full-corpus verification scripts after changes; never commit raw snapshots or generated multi-million-page output.
+
+
+## Round-six v4.24 operation notes (NHM London)
+
+- Use the official v4.24.0 binary; `nift build <tracked-name>` is back to millisecond scale on the complete projects. `nift build /` remains `not tracking`; the root page is `index`.
+- `nift build --all` handles SIGINT/SIGTERM gracefully: completed pages/metadata are preserved, exit code 143, and ordinary `nift build` resumes exactly the pending set. Do not clear `.nift/public` manually after graceful cancellation; for full-scale experiments also budget metadata growth and resume peak memory (~6 GiB at 7.2M).
+- Incremental sitemap updates write deterministic gzip with `mtime=0`, parallelise affected parts and coalesce adjacent parts on deletion; keep 50k partition semantics. Route overlay iteration preserves base order for delete+restore entries; after genuine delete/restore churn, streaming verification may use `--semantic-order` for tracked/search registry order while keeping exact route sequence and membership checks.
+- Filesystem inode capacity is a first-class constraint at 7.2M pages (~14.4M inodes for contexts+outputs): do not place two full prepared migrations or a duplicate full output tree on the same filesystem.

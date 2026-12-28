@@ -26,6 +26,7 @@ def main():
     ap.add_argument("--samples", type=int, default=200)
     ap.add_argument("--report", type=Path, default=GEN / "streaming-verification.json")
     ap.add_argument("--skip-files", action="store_true")
+    ap.add_argument("--semantic-order", action="store_true", help="allow registry/search row order to differ after restore while checking exact membership")
     a = ap.parse_args()
     t0 = time.perf_counter()
     meta = json.loads((GEN / "prepare-meta.json").read_text()); mode = meta.get("mode", "faithful")
@@ -82,23 +83,48 @@ def main():
     if base_seen != BASE: errors.append(f"base route sequence mismatch: {base_seen}")
     if mismatches: errors.append(f"{mismatches} route sequence mismatches")
     checks["routes"] = {"records": total_records, "sequence_compared": seq, "base_routes": len(base_seen), "mismatches": mismatches}
-    # 2. Compare tracked registry and routes streaming line by line
+    # 2. Compare tracked registry and routes: exact sequence by default;
+    # semantic exact-membership mode after genuine delete/restore operations
+    # (which legitimately append restored entries to the registry JSON order).
     import re as _re
     tracked_n = 0; routes_n = 0; tracked_mism = 0
     tracked_raw = (ROOT / ".nift/tracked.json").read_text(encoding="utf-8")
     tracked_iter = (m.group(1) for m in _re.finditer(r'"name":"((?:\\.|[^"\\])*)"', tracked_raw))
-    for r in route_inventory.iter_routes(GEN / "routes.jsonl", GEN / "routes-overlay.jsonl"):
-        rid = r["id"]; routes_n += 1
-        tn = next(tracked_iter, None)
-        if tn != rid:
-            tracked_mism += 1
-            if tracked_mism == 1: errors.append(f"tracked/route sequence mismatch at {routes_n-1}: {tn} vs {rid}")
-        tracked_n += 1
-    for _tn in tracked_iter:
-        tracked_n += 1; tracked_mism += 1
-    if tracked_mism: errors.append(f"{tracked_mism} tracked/route mismatches")
-    if tracked_n != routes_n: errors.append(f"tracked count {tracked_n} != routes {routes_n}")
-    checks["tracked"] = {"entries": tracked_n, "routes": routes_n, "mismatches": tracked_mism}
+    if a.semantic_order:
+        route_names = set()
+        for r in route_inventory.iter_routes(GEN / "routes.jsonl", GEN / "routes-overlay.jsonl"):
+            route_names.add(r["id"]); routes_n += 1
+        order_mism = 0
+        order_iter = (r["id"] for r in route_inventory.iter_routes(GEN / "routes.jsonl", GEN / "routes-overlay.jsonl"))
+        for tn in tracked_iter:
+            tracked_n += 1
+            if tn not in route_names:
+                tracked_mism += 1
+                if len(errors) < 100: errors.append(f"unexpected tracked entry: {tn}")
+            else:
+                route_names.discard(tn)
+            rn = next(order_iter, None)
+            if rn != tn: order_mism += 1
+        missing_tracked = len(route_names)
+        if missing_tracked:
+            tracked_mism += missing_tracked
+            errors.append(f"{missing_tracked} route entries missing from tracked registry")
+        if tracked_n != routes_n: errors.append(f"tracked count {tracked_n} != routes {routes_n}")
+        checks["tracked"] = {"entries": tracked_n, "routes": routes_n, "membership_mismatches": tracked_mism,
+                             "order_mismatches": order_mism, "comparison": "semantic-set"}
+    else:
+        for r in route_inventory.iter_routes(GEN / "routes.jsonl", GEN / "routes-overlay.jsonl"):
+            rid = r["id"]; routes_n += 1
+            tn = next(tracked_iter, None)
+            if tn != rid:
+                tracked_mism += 1
+                if tracked_mism == 1: errors.append(f"tracked/route sequence mismatch at {routes_n-1}: {tn} vs {rid}")
+            tracked_n += 1
+        for _tn in tracked_iter:
+            tracked_n += 1; tracked_mism += 1
+        if tracked_mism: errors.append(f"{tracked_mism} tracked/route mismatches")
+        if tracked_n != routes_n: errors.append(f"tracked count {tracked_n} != routes {routes_n}")
+        checks["tracked"] = {"entries": tracked_n, "routes": routes_n, "mismatches": tracked_mism}
     # 3. Exact filesystem membership for record directories (sets avoid per-file stats)
     if not a.skip_files:
         file_checks = {}; expected_total = sum(counts.values())
@@ -168,14 +194,29 @@ def main():
         fts = conn.execute("SELECT count(*) FROM records_fts").fetchone()[0]
         cur = conn.execute("SELECT id, family FROM records ORDER BY rid")
         mism = 0; n = 0
-        for r in route_inventory.iter_routes(GEN / "routes.jsonl", GEN / "routes-overlay.jsonl"):
-            if r["family"] not in FAMILIES: continue
-            row = cur.fetchone()
-            if row is None or row[0] != r["id"] or row[1] != r["family"]:
-                mism += 1
-                if len(errors) < 100: errors.append(f"search membership mismatch at {n}: {r['id']} vs {row}")
-            n += 1
-        extra = len(cur.fetchall())
+        if a.semantic_order:
+            route_set = set()
+            for r in route_inventory.iter_routes(GEN / "routes.jsonl", GEN / "routes-overlay.jsonl"):
+                if r["family"] in FAMILIES: route_set.add((r["id"], r["family"]))
+            n = len(route_set); extra = 0
+            for row in cur:
+                key = (row[0], row[1])
+                if key in route_set:
+                    route_set.discard(key)
+                else:
+                    extra += 1
+                    if extra <= 100: errors.append(f"unexpected search row: {key}")
+            mism = len(route_set)
+            if mism: errors.append(f"{mism} route records missing from search")
+        else:
+            for r in route_inventory.iter_routes(GEN / "routes.jsonl", GEN / "routes-overlay.jsonl"):
+                if r["family"] not in FAMILIES: continue
+                row = cur.fetchone()
+                if row is None or row[0] != r["id"] or row[1] != r["family"]:
+                    mism += 1
+                    if len(errors) < 100: errors.append(f"search membership mismatch at {n}: {r['id']} vs {row}")
+                n += 1
+            extra = len(cur.fetchall())
         conn.close()
         checks["search"] = {"records": total, "fts_rows": fts, "compared": n, "mismatches": mism, "extra_rows": extra}
         if total != total_records or fts != total or mism or extra:

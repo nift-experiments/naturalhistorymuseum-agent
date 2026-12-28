@@ -8,7 +8,7 @@ reads and rewrites only the affected sitemap file(s). Any unexpected condition
 falls back to the canonical full generator.
 """
 from __future__ import annotations
-import argparse, bisect, gzip, json, re, subprocess, sys, time
+import argparse, bisect, concurrent.futures, gzip, json, os, re, subprocess, sys, time
 from collections import defaultdict
 from pathlib import Path
 
@@ -40,11 +40,9 @@ def read_urls(p: Path) -> list[str]:
 
 
 def write_urls(p: Path, urls: list[str]) -> None:
-    with gzip.open(p, "wt", encoding="utf-8", compresslevel=6) as f:
-        f.write(HEADER)
-        for u in urls:
-            f.write(f"<url><loc>{esc(u)}</loc></url>\n")
-        f.write(FOOTER)
+    body = HEADER + "".join(f"<url><loc>{esc(u)}</loc></url>\n" for u in urls) + FOOTER
+    with p.open("wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=6, mtime=0) as f:
+        f.write(body.encode("utf-8"))
 
 
 def load_parts() -> dict:
@@ -88,7 +86,6 @@ def apply_updates(adds: list[str], deletes: list[str]) -> dict:
     # Locate deletions against the current range manifest.
     for url in deletes:
         i = locate(parts, url)
-        # Check the selected part and neighbours in case of legacy/exact-boundary layouts.
         candidates = [i]
         if i > 0:
             candidates.append(i - 1)
@@ -105,16 +102,28 @@ def apply_updates(adds: list[str], deletes: list[str]) -> dict:
         key = (parts[found]["file"], found)
         by_key.setdefault(key, {"part": parts[found], "add": [], "delete": []})["delete"].append(url)
     # Locate additions; all new URLs are inserted into the range that contains them.
-    new_parts: list[dict] = []
     for url in adds:
         i = locate(parts, url)
         key = (parts[i]["file"], i)
         by_key.setdefault(key, {"part": parts[i], "add": [], "delete": []})["add"].append(url)
-    # Apply per-part updates in one read/write cycle.
+    ops = sorted(by_key.items(), key=lambda kv: kv[1]["part"]["min"])
+    # Read affected parts in parallel; small updates avoid pool overhead.
+    urls_by_file: dict[str, list[str]] = {}
+    if len(ops) > 1:
+        workers = min(8, os.cpu_count() or 1, len(ops))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+            futs = {ex.submit(read_urls, OUT / fname): fname for (fname, _), _ in ops}
+            for fut in concurrent.futures.as_completed(futs):
+                urls_by_file[futs[fut]] = fut.result()
+    else:
+        for (fname, _), _ in ops:
+            urls_by_file[fname] = read_urls(OUT / fname)
+    writes: list[tuple[Path, list[str]]] = []
+    new_parts: list[dict] = []
     next_num = max([int(p["file"].split("-")[1].split(".")[0]) for p in parts], default=-1) + 1
-    for (fname, i), op in sorted(by_key.items(), key=lambda kv: kv[1]["part"]["min"]):
+    for (fname, i), op in ops:
         p = OUT / fname
-        urls = read_urls(p)
+        urls = urls_by_file[fname]
         url_set = set(urls)
         for url in op["delete"]:
             if url not in url_set:
@@ -126,30 +135,70 @@ def apply_updates(adds: list[str], deletes: list[str]) -> dict:
                 url_set.add(url)
                 bisect.insort(urls, url)
         if not urls:
-            p.unlink(missing_ok=True)
             op["part"]["dead"] = True
+            try:
+                p.unlink()
+            except FileNotFoundError:
+                pass
             continue
-        # Split oversized parts without renaming unrelated files.
         chunks = [urls[j:j + MAX] for j in range(0, len(urls), MAX)]
         if len(chunks) == 1:
-            write_urls(p, urls)
+            writes.append((p, urls))
             op["part"].update({"min": urls[0], "max": urls[-1], "count": len(urls)})
         else:
             first = chunks[0]
-            write_urls(p, first)
+            writes.append((p, first))
             op["part"].update({"min": first[0], "max": first[-1], "count": len(first)})
             for chunk in chunks[1:]:
                 nn = f"sitemap-{next_num:05d}.xml.gz"
                 next_num += 1
-                write_urls(OUT / nn, chunk)
+                writes.append((OUT / nn, chunk))
                 new_parts.append({"file": nn, "min": chunk[0], "max": chunk[-1], "count": len(chunk)})
+    if len(writes) > 1:
+        workers = min(8, os.cpu_count() or 1, len(writes))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+            list(ex.map(lambda item: write_urls(item[0], item[1]), writes))
+    elif writes:
+        write_urls(*writes[0])
     alive = [p for p in parts if not p.get("dead")] + new_parts
-    # Fix any range overlap at split/merge boundaries and keep parts ordered.
     alive.sort(key=lambda x: x["min"])
+    # On deletions coalesce adjacent parts that fit within MAX. Prefer keeping
+    # an existing (pre-split) filename so add-then-delete cycles restore the
+    # canonical 50k-page partition and deterministic file hashes. Do not merge
+    # after pure additions: a split part may later merge with its parent on
+    # deletion, and merging it into an unrelated neighbour here would lose that
+    # filename boundary.
+    merged_parts = 0
+    if deletes:
+        new_file_names = {p["file"] for p in new_parts}
+        changed = True
+        while changed and len(alive) > 1:
+            changed = False
+            for i in range(len(alive) - 1):
+                a, b = alive[i], alive[i + 1]
+                if a["count"] + b["count"] > MAX:
+                    continue
+                if a["file"] in new_file_names and b["file"] not in new_file_names:
+                    target, other = b, a
+                else:
+                    target, other = a, b
+                ua = read_urls(OUT / target["file"]); ub = read_urls(OUT / other["file"])
+                merged = sorted(set(ua) | set(ub))
+                write_urls(OUT / target["file"], merged)
+                try:
+                    (OUT / other["file"]).unlink()
+                except FileNotFoundError:
+                    pass
+                target.update({"min": merged[0], "max": merged[-1], "count": len(merged)})
+                alive = [p for p in alive if p["file"] != other["file"]]
+                alive.sort(key=lambda x: x["min"])
+                merged_parts += 1
+                changed = True
+                break
     meta["parts"] = alive
     save_parts(meta)
     refresh_index(meta, write_robots=True)
-    return {"buckets_touched": len(by_key), "parts": len(alive)}
+    return {"buckets_touched": len(by_key), "parts": len(alive), "merged_parts": merged_parts}
 
 
 def full_fallback(reason: str) -> None:

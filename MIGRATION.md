@@ -473,3 +473,11 @@ replaced or deferred; do not promise uniform targeted latency while active
 tracking overlays cause occasional metadata-cache rebuild spikes. Remaining
 core opportunities are recorded in `docs/ROUND-FOUR.md` and the round-four
 handover.
+
+
+## Round-six v4.24 operation notes (NHM London)
+
+- Official v4.24.0 binary verified; full-build memory at 7.2M was ~8–11% lower than v4.23 (not 44% fixture scaling); targeted commands are millisecond again (~6–21 ms at full scale) and complete single-record update is ~0.10 s (Nift build ~7–30 ms, prepare ~3–8 ms, search ~4–6 ms).
+- Graceful cancellation/recovery verified on the complete agent project (50%: preserved completed pages, exact remaining resume with 0 unnecessary rebuilds, all sample hashes identical, signal-to-exit 14.4 s) and 100k subsets for both migrations at 10/50/90%. SIGKILL leaves `.nift/.unfinished` for conservative recovery.
+- Migration additions/deletions use deterministic mtime=0 sitemap writes, parallel affected-part updates and canonical coalescing; output/sitemap restoration after genuine deletions matches original hashes. Budget inode usage (~14.4M for one 7.2M project) and use one full project per filesystem.
+- Full evidence: `docs/ROUND-SIX.md`, `investigation/evidence/round-six.json`; benchmark scripts `scripts/round6_*.py`.
