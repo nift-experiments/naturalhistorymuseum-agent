@@ -1,0 +1,1415 @@
+{
+  "campaign": "nhm-v424-faithful-full-recovery",
+  "date": "2026-12-29",
+  "release": {
+    "version": "Nift v4.24.0",
+    "linux_archive_sha256": "704d397fd8b7c1a41c6f0eb39b211e19b94f6b0acac6b208bacb10f297f2e642",
+    "linux_executable_sha256": "43f8c7767b05923360f1ea9abf7c6754eb75179188ad608fa379af79aa637b92",
+    "source_commit": "b1c5d875d00fba06e6851f54e579c109468250ec"
+  },
+  "snapshot": {
+    "archive_sha256": "d48dee823f2a58874751fe8c3e4a29f18207ff6544b9419479df384ef86e40db",
+    "records": 7204791,
+    "tracked_pages": 7204807
+  },
+  "provenance": {
+    "preferred_targeted_baseline": "Paired round-six v4.23 agent specimen target: 1014.7 ms at 988.4 MiB RSS on US-SEA g8-dedicated-32-8 (8 dedicated EPYC 9845 vCPU / 32 GiB), modified mode, build-threads 8, VM-strict, 3 reps. Historical round-five value 2314.3 ms was on Sydney g6-standard-6 (6 shared EPYC 7713 vCPU / 16 GiB), modified mode, build-threads 4, VM-strict, 20 warm reps; it is not paired with v4.24.",
+    "full_build_memory": "Real complete 7.2M migrations: agent 4.46->3.99 GiB (10.5%), faithful 8.00->7.39 GiB (7.6%); the ~44% reduction was on a synthetic 5M fixture and does not describe the complete NHM migration.",
+    "global_incremental": "Agent 67.5 s (round five, v4.23, 6 shared vCPUs / 4 threads) vs 1.77 s (round six, v4.24, 8 dedicated EPYC 9845 vCPUs / 8 threads) is a combined software/hardware change, not attributable solely to v4.24."
+  },
+  "hosts": {
+    "rec8_16gib": {
+      "plan": "g8-dedicated-16-8",
+      "region": "us-sea",
+      "cpu": "AMD EPYC 9845, 8 dedicated vCPUs",
+      "memory": "16 GiB",
+      "volume": "1 TiB ext4 -i 4096 mounted noatime (268,435,456 inodes)",
+      "kernel": "6.8.0-155-generic",
+      "os": "Ubuntu 24.04.5"
+    },
+    "rec8b_32gib": {
+      "plan": "g8-dedicated-32-8",
+      "region": "us-sea",
+      "cpu": "AMD EPYC 9845, 8 dedicated vCPUs",
+      "memory": "32 GiB",
+      "volume": "same 1 TiB ext4 -i 4096 volume",
+      "kernel": "6.8.0-155-generic",
+      "os": "Ubuntu 24.04.5"
+    }
+  },
+  "phase_timings_16gib": {
+    "prepare": {
+      "label": "rec8_faithful_prepare",
+      "cmd": [
+        "/usr/bin/python3",
+        "scripts/prepare.py",
+        "--raw",
+        "/data/raw/raw",
+        "--workers",
+        "8"
+      ],
+      "cwd": "/data/projects/faithful",
+      "env": [],
+      "rc": 0,
+      "wall_s": 245.2211,
+      "vmstat_delta": {
+        "pgfault": 6154296,
+        "pgmajfault": 2,
+        "pswpin": 0,
+        "pswpout": 0
+      },
+      "user_s": 794.56,
+      "system_s": 322.83,
+      "max_rss_kib": 726524,
+      "minor_faults": 6027743,
+      "major_faults": 0,
+      "fs_inputs": 867104,
+      "fs_outputs": 76682328,
+      "voluntary_ctx": 1062330,
+      "involuntary_ctx": 210742,
+      "swaps": 0,
+      "cg_peak_current_mib": 14318.25,
+      "cg_peak_anon_mib": 707.73,
+      "cg_peak_file_mib": 10540.4,
+      "cg_peak_swap_mib": 0.0,
+      "cg_samples": 4838,
+      "cg_memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "cg_memory_pressure": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 189252.0
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 170508.0
+        }
+      }
+    },
+    "search_build": {
+      "label": "rec8_faithful_search_build",
+      "cmd": [
+        "/usr/bin/python3",
+        "scripts/build_search.py"
+      ],
+      "cwd": "/data/projects/faithful",
+      "env": [],
+      "rc": 0,
+      "wall_s": 220.6408,
+      "vmstat_delta": {
+        "pgfault": 159776,
+        "pgmajfault": 10,
+        "pswpin": 0,
+        "pswpout": 0
+      },
+      "user_s": 209.81,
+      "system_s": 6.6,
+      "max_rss_kib": 251492,
+      "minor_faults": 62457,
+      "major_faults": 9,
+      "fs_inputs": 9766032,
+      "fs_outputs": 13124360,
+      "voluntary_ctx": 3860,
+      "involuntary_ctx": 434,
+      "swaps": 0,
+      "cg_peak_current_mib": 9642.4,
+      "cg_peak_anon_mib": 237.12,
+      "cg_peak_file_mib": 9260.89,
+      "cg_peak_swap_mib": 0.0,
+      "cg_samples": 4376,
+      "cg_memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "cg_memory_pressure": {
+        "some": {
+          "avg10": 0.86,
+          "avg60": 0.21,
+          "avg300": 0.04,
+          "total": 201645.0
+        },
+        "full": {
+          "avg10": 0.86,
+          "avg60": 0.21,
+          "avg300": 0.04,
+          "total": 201645.0
+        }
+      }
+    },
+    "sitemaps": {
+      "label": "rec8_faithful_sitemaps",
+      "cmd": [
+        "/usr/bin/python3",
+        "scripts/build_sitemaps.py"
+      ],
+      "cwd": "/data/projects/faithful",
+      "env": [],
+      "rc": 0,
+      "wall_s": 33.3855,
+      "vmstat_delta": {
+        "pgfault": 536782,
+        "pgmajfault": 0,
+        "pswpin": 0,
+        "pswpout": 0
+      },
+      "user_s": 22.55,
+      "system_s": 3.15,
+      "max_rss_kib": 1051392,
+      "minor_faults": 500950,
+      "major_faults": 0,
+      "fs_inputs": 3490112,
+      "fs_outputs": 4814512,
+      "voluntary_ctx": 12753,
+      "involuntary_ctx": 119,
+      "swaps": 0,
+      "cg_peak_current_mib": 4506.86,
+      "cg_peak_anon_mib": 1031.74,
+      "cg_peak_file_mib": 3545.07,
+      "cg_peak_swap_mib": 0.0,
+      "cg_samples": 663,
+      "cg_memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "cg_memory_pressure": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 0.0
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 0.0
+        }
+      }
+    },
+    "sitemaps_final": {
+      "label": "rec8_faithful_sitemaps_final",
+      "cmd": [
+        "/usr/bin/python3",
+        "scripts/build_sitemaps.py"
+      ],
+      "cwd": "/data/projects/faithful",
+      "env": [],
+      "rc": 0,
+      "wall_s": 31.6312,
+      "vmstat_delta": {
+        "pgfault": 520855,
+        "pgmajfault": 1,
+        "pswpin": 0,
+        "pswpout": 0
+      },
+      "user_s": 22.43,
+      "system_s": 3.01,
+      "max_rss_kib": 1051264,
+      "minor_faults": 500961,
+      "major_faults": 0,
+      "fs_inputs": 3601272,
+      "fs_outputs": 4814496,
+      "voluntary_ctx": 13661,
+      "involuntary_ctx": 115,
+      "swaps": 0,
+      "cg_peak_current_mib": 4033.87,
+      "cg_peak_anon_mib": 1031.18,
+      "cg_peak_file_mib": 3072.47,
+      "cg_peak_swap_mib": 0.0,
+      "cg_samples": 629,
+      "cg_memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "cg_memory_pressure": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 15026.0
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 15026.0
+        }
+      }
+    }
+  },
+  "fresh_baseline_16gib": {
+    "label": "rec8_faithful_baseline_full",
+    "cmd": [
+      "/root/bin/nift-4.24.0",
+      "build",
+      "--all"
+    ],
+    "cwd": "/data/projects/faithful",
+    "env": [
+      "NIFT_VM_TEMPLATES=require"
+    ],
+    "rc": 0,
+    "wall_s": 1843.6256,
+    "user_s": 1889.54,
+    "system_s": 965.08,
+    "max_rss_kib": 8055524,
+    "cg_peak_current_mib": 13535.37,
+    "cg_peak_anon_mib": 7828.21,
+    "cg_peak_file_mib": 5354.18,
+    "cg_peak_swap_mib": 0.0,
+    "cg_memory_events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0
+    },
+    "cg_memory_pressure": {
+      "some": {
+        "avg10": 0.03,
+        "avg60": 0.41,
+        "avg300": 0.16,
+        "total": 1308956.0
+      },
+      "full": {
+        "avg10": 0.03,
+        "avg60": 0.41,
+        "avg300": 0.16,
+        "total": 1307148.0
+      }
+    },
+    "vmstat_delta": {
+      "pgfault": 5297012,
+      "pgmajfault": 607,
+      "pswpin": 0,
+      "pswpout": 408
+    },
+    "fs_inputs": 75592624,
+    "fs_outputs": 138517008
+  },
+  "recovery_16gib": {
+    "mode": "faithful",
+    "renderer": "vm",
+    "binary": "/root/bin/nift-4.24.0",
+    "expected_pages": 7204807,
+    "started": "2026-12-29T02:54:19Z",
+    "finished": "2026-12-29T04:45:06Z",
+    "baseline_sample_hashes": 118,
+    "points": [
+      {
+        "label": "50pct_r0",
+        "fraction": 0.5,
+        "cancel": {
+          "binary": "nift-4.24.0",
+          "args": [
+            "build",
+            "--all"
+          ],
+          "fraction": 0.5,
+          "progress_done": 3602537,
+          "progress_total": 7204807,
+          "wall_ms": 890167.29,
+          "signal_to_exit_ms": 24577.48,
+          "peak_rss_kib": 6218460,
+          "cpu_ms": 1420098.46,
+          "exit_code": 143,
+          "signaled": false,
+          "summary_completed": 3602529,
+          "summary_remaining": 3602278,
+          "vmstat_delta": {
+            "pgfault": 3696938,
+            "pgmajfault": 145,
+            "pswpin": 0,
+            "pswpout": 73
+          },
+          "cg_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "cg_memory_pressure": {
+            "some": {
+              "avg10": 0.06,
+              "avg60": 0.02,
+              "avg300": 0.0,
+              "total": 297275.0
+            },
+            "full": {
+              "avg10": 0.06,
+              "avg60": 0.02,
+              "avg300": 0.0,
+              "total": 296959.0
+            }
+          },
+          "cg_peak_current_mib": 12896.73,
+          "cg_peak_anon_mib": 6007.4,
+          "cg_peak_file_mib": 6128.59,
+          "cg_peak_swap_mib": 0.0,
+          "cg_samples": 34751
+        },
+        "preserved_html_after_cancel": 3602529,
+        "expected_pages": 7204807,
+        "metadata_before_bytes": 1131409733,
+        "metadata_after_cancel_bytes": 3684925014,
+        "metadata_after_resume_bytes": 4203223960,
+        "meta_sizes_before": {
+          ".nift/tracked.json": 1131409397,
+          "generated/routes.jsonl": 1767778418,
+          "generated/routes-overlay.jsonl": null,
+          "generated/search.sqlite": 5294518272
+        },
+        "meta_sizes_after_cancel": {
+          ".nift/tracked.json": 1131409397,
+          ".nift/public/page-cache.bin": 1650857264,
+          ".nift/public/tracking-index.bin": 900704,
+          ".nift/public/tracked-cache.bin": 901756700,
+          ".nift/public/sidecar-cache.bin": 478,
+          "generated/routes.jsonl": 1767778418,
+          "generated/routes-overlay.jsonl": null,
+          "generated/search.sqlite": 5294518272
+        },
+        "meta_sizes_after_resume": {
+          ".nift/tracked.json": 1131409397,
+          ".nift/public/authoritative-fast.bin": 136,
+          ".nift/public/page-cache.bin": 2169155488,
+          ".nift/public/dir-snapshot.bin": 479,
+          ".nift/public/tracking-index.bin": 900704,
+          ".nift/public/tracked-cache.bin": 901756700,
+          ".nift/public/sidecar-cache.bin": 478,
+          "generated/routes.jsonl": 1767778418,
+          "generated/routes-overlay.jsonl": null,
+          "generated/search.sqlite": 5294518272
+        },
+        "resume": {
+          "label": "rec8_faithful_recovery_50pct_r0_resume",
+          "cmd": [
+            "/root/bin/nift-4.24.0",
+            "build"
+          ],
+          "cwd": "/data/projects/faithful",
+          "env": [
+            "NIFT_VM_TEMPLATES=require"
+          ],
+          "rc": 0,
+          "wall_s": 912.6953,
+          "vmstat_delta": {
+            "pgfault": 5224676,
+            "pgmajfault": 18765,
+            "pswpin": 138707,
+            "pswpout": 182962
+          },
+          "user_s": 959.22,
+          "system_s": 558.89,
+          "max_rss_kib": 9869780,
+          "minor_faults": 4714964,
+          "major_faults": 18446,
+          "fs_inputs": 57028848,
+          "fs_outputs": 84966992,
+          "voluntary_ctx": 5995276,
+          "involuntary_ctx": 5976,
+          "swaps": 0,
+          "cg_peak_current_mib": 12528.68,
+          "cg_peak_anon_mib": 9524.24,
+          "cg_peak_file_mib": 4801.98,
+          "cg_peak_swap_mib": 486.72,
+          "cg_samples": 18100,
+          "cg_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "cg_memory_pressure": {
+            "some": {
+              "avg10": 1.04,
+              "avg60": 0.94,
+              "avg300": 0.34,
+              "total": 2045199.0
+            },
+            "full": {
+              "avg10": 1.04,
+              "avg60": 0.94,
+              "avg300": 0.34,
+              "total": 2043613.0
+            }
+          },
+          "measure_rc": 0,
+          "outer_wall_s": 912.8903
+        },
+        "resume_built": 3602278,
+        "recovered_html": 7204807,
+        "completed_preserved": 3602529,
+        "pending_expected": 3602278,
+        "unnecessary_rebuilds": 0,
+        "settled_noops": [
+          {
+            "label": "rec8_faithful_recovery_50pct_r0_noop_0",
+            "wall_s": 19.9909,
+            "rebuilt": 0,
+            "max_rss_kib": 1687636,
+            "cg_peak_anon_mib": 4.86,
+            "cg_peak_file_mib": 1933.21,
+            "cg_peak_swap_mib": 0.0
+          },
+          {
+            "label": "rec8_faithful_recovery_50pct_r0_noop_1",
+            "wall_s": 3.1871,
+            "rebuilt": 0,
+            "max_rss_kib": 1684568,
+            "cg_peak_anon_mib": 4.88,
+            "cg_peak_file_mib": 408.5,
+            "cg_peak_swap_mib": 0.0
+          }
+        ],
+        "status": {
+          "wall_s": 1.9231,
+          "rc": 0
+        },
+        "targeted": [
+          {
+            "label": "rec8_faithful_recovery_50pct_r0_target_0",
+            "wall_ms": 101.6,
+            "rss_kib": 10496,
+            "rc": 0,
+            "rebuilt": null
+          },
+          {
+            "label": "rec8_faithful_recovery_50pct_r0_target_1",
+            "wall_ms": 51.3,
+            "rss_kib": 10240,
+            "rc": 0,
+            "rebuilt": null
+          },
+          {
+            "label": "rec8_faithful_recovery_50pct_r0_target_2",
+            "wall_ms": 51.5,
+            "rss_kib": 10624,
+            "rc": 0,
+            "rebuilt": null
+          }
+        ],
+        "sample_hash_restored": true,
+        "sample_hash_checked": 118,
+        "sample_hash_mismatches": [],
+        "output_count_complete": true,
+        "resume_succeeded": true
+      },
+      {
+        "label": "10pct_r0",
+        "fraction": 0.1,
+        "cancel": {
+          "binary": "nift-4.24.0",
+          "args": [
+            "build",
+            "--all"
+          ],
+          "fraction": 0.1,
+          "progress_done": 720761,
+          "progress_total": 7204807,
+          "wall_ms": 196033.07,
+          "signal_to_exit_ms": 12580.19,
+          "peak_rss_kib": 5593144,
+          "cpu_ms": 328233.66,
+          "exit_code": 143,
+          "signaled": false,
+          "summary_completed": 720753,
+          "summary_remaining": 6484054,
+          "vmstat_delta": {
+            "pgfault": 2678911,
+            "pgmajfault": 13772,
+            "pswpin": 85967,
+            "pswpout": 125868
+          },
+          "cg_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "cg_memory_pressure": {
+            "some": {
+              "avg10": 6.97,
+              "avg60": 1.54,
+              "avg300": 0.39,
+              "total": 1728759.0
+            },
+            "full": {
+              "avg10": 6.97,
+              "avg60": 1.54,
+              "avg300": 0.39,
+              "total": 1726250.0
+            }
+          },
+          "cg_peak_current_mib": 8040.46,
+          "cg_peak_anon_mib": 5414.52,
+          "cg_peak_file_mib": 2534.86,
+          "cg_peak_swap_mib": 322.12,
+          "cg_samples": 7537
+        },
+        "preserved_html_after_cancel": 720753,
+        "expected_pages": 7204807,
+        "metadata_before_bytes": 1131409733,
+        "metadata_after_cancel_bytes": 3269946974,
+        "metadata_after_resume_bytes": 4203223960,
+        "meta_sizes_before": {
+          ".nift/tracked.json": 1131409397,
+          "generated/routes.jsonl": 1767778418,
+          "generated/routes-overlay.jsonl": null,
+          "generated/search.sqlite": 5294518272
+        },
+        "meta_sizes_after_cancel": {
+          ".nift/tracked.json": 1131409397,
+          ".nift/public/page-cache.bin": 1235879224,
+          ".nift/public/tracking-index.bin": 900704,
+          ".nift/public/tracked-cache.bin": 901756700,
+          ".nift/public/sidecar-cache.bin": 478,
+          "generated/routes.jsonl": 1767778418,
+          "generated/routes-overlay.jsonl": null,
+          "generated/search.sqlite": 5294518272
+        },
+        "meta_sizes_after_resume": {
+          ".nift/tracked.json": 1131409397,
+          ".nift/public/authoritative-fast.bin": 136,
+          ".nift/public/page-cache.bin": 2169155488,
+          ".nift/public/dir-snapshot.bin": 479,
+          ".nift/public/tracking-index.bin": 900704,
+          ".nift/public/tracked-cache.bin": 901756700,
+          ".nift/public/sidecar-cache.bin": 478,
+          "generated/routes.jsonl": 1767778418,
+          "generated/routes-overlay.jsonl": null,
+          "generated/search.sqlite": 5294518272
+        },
+        "resume": {
+          "label": "rec8_faithful_recovery_10pct_r0_resume",
+          "cmd": [
+            "/root/bin/nift-4.24.0",
+            "build"
+          ],
+          "cwd": "/data/projects/faithful",
+          "env": [
+            "NIFT_VM_TEMPLATES=require"
+          ],
+          "rc": 0,
+          "wall_s": 1625.5383,
+          "vmstat_delta": {
+            "pgfault": 7311142,
+            "pgmajfault": 40890,
+            "pswpin": 248169,
+            "pswpout": 270608
+          },
+          "user_s": 1692.02,
+          "system_s": 916.25,
+          "max_rss_kib": 13007824,
+          "minor_faults": 6409546,
+          "major_faults": 40312,
+          "fs_inputs": 92073064,
+          "fs_outputs": 141239728,
+          "voluntary_ctx": 9871201,
+          "involuntary_ctx": 7437,
+          "swaps": 0,
+          "cg_peak_current_mib": 14262.19,
+          "cg_peak_anon_mib": 12701.83,
+          "cg_peak_file_mib": 4997.35,
+          "cg_peak_swap_mib": 399.98,
+          "cg_samples": 32241,
+          "cg_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "cg_memory_pressure": {
+            "some": {
+              "avg10": 6.3,
+              "avg60": 2.88,
+              "avg300": 1.36,
+              "total": 7405353.0
+            },
+            "full": {
+              "avg10": 6.3,
+              "avg60": 2.88,
+              "avg300": 1.36,
+              "total": 7388437.0
+            }
+          },
+          "measure_rc": 0,
+          "outer_wall_s": 1625.6351
+        },
+        "resume_built": 6484054,
+        "recovered_html": 7204807,
+        "completed_preserved": 720753,
+        "pending_expected": 6484054,
+        "unnecessary_rebuilds": 0,
+        "settled_noops": [
+          {
+            "label": "rec8_faithful_recovery_10pct_r0_noop_0",
+            "wall_s": 20.9104,
+            "rebuilt": 0,
+            "max_rss_kib": 1687520,
+            "cg_peak_anon_mib": 4.86,
+            "cg_peak_file_mib": 1868.94,
+            "cg_peak_swap_mib": 0.0
+          },
+          {
+            "label": "rec8_faithful_recovery_10pct_r0_noop_1",
+            "wall_s": 1.9741,
+            "rebuilt": 0,
+            "max_rss_kib": 1685276,
+            "cg_peak_anon_mib": 4.88,
+            "cg_peak_file_mib": 0.02,
+            "cg_peak_swap_mib": 0.0
+          }
+        ],
+        "status": {
+          "wall_s": 1.9243,
+          "rc": 0
+        },
+        "targeted": [
+          {
+            "label": "rec8_faithful_recovery_10pct_r0_target_0",
+            "wall_ms": 101.5,
+            "rss_kib": 10752,
+            "rc": 0,
+            "rebuilt": null
+          },
+          {
+            "label": "rec8_faithful_recovery_10pct_r0_target_1",
+            "wall_ms": 51.1,
+            "rss_kib": 10752,
+            "rc": 0,
+            "rebuilt": null
+          },
+          {
+            "label": "rec8_faithful_recovery_10pct_r0_target_2",
+            "wall_ms": 51.2,
+            "rss_kib": 10624,
+            "rc": 0,
+            "rebuilt": null
+          }
+        ],
+        "sample_hash_restored": true,
+        "sample_hash_checked": 118,
+        "sample_hash_mismatches": [],
+        "output_count_complete": true,
+        "resume_succeeded": true
+      },
+      {
+        "label": "90pct_r0",
+        "fraction": 0.9,
+        "cancel": {
+          "binary": "nift-4.24.0",
+          "args": [
+            "build",
+            "--all"
+          ],
+          "fraction": 0.9,
+          "progress_done": 6484717,
+          "progress_total": 7204807,
+          "wall_ms": 1500765.38,
+          "signal_to_exit_ms": 45332.1,
+          "peak_rss_kib": 7014844,
+          "cpu_ms": 2565989.97,
+          "exit_code": 143,
+          "signaled": false,
+          "summary_completed": 6484709,
+          "summary_remaining": 720098,
+          "vmstat_delta": {
+            "pgfault": 5622948,
+            "pgmajfault": 45932,
+            "pswpin": 292619,
+            "pswpout": 378554
+          },
+          "cg_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "cg_memory_pressure": {
+            "some": {
+              "avg10": 1.04,
+              "avg60": 0.46,
+              "avg300": 0.11,
+              "total": 3027245.0
+            },
+            "full": {
+              "avg10": 1.04,
+              "avg60": 0.46,
+              "avg300": 0.11,
+              "total": 2981297.0
+            }
+          },
+          "cg_peak_current_mib": 8293.23,
+          "cg_peak_anon_mib": 6809.26,
+          "cg_peak_file_mib": 2251.48,
+          "cg_peak_swap_mib": 455.81,
+          "cg_samples": 52928
+        },
+        "preserved_html_after_cancel": 6484709,
+        "expected_pages": 7204807,
+        "metadata_before_bytes": 1131409733,
+        "metadata_after_cancel_bytes": 4099573046,
+        "metadata_after_resume_bytes": 4203223960,
+        "meta_sizes_before": {
+          ".nift/tracked.json": 1131409397,
+          "generated/routes.jsonl": 1767778418,
+          "generated/routes-overlay.jsonl": null,
+          "generated/search.sqlite": 5294518272
+        },
+        "meta_sizes_after_cancel": {
+          ".nift/tracked.json": 1131409397,
+          ".nift/public/page-cache.bin": 2065505296,
+          ".nift/public/tracking-index.bin": 900704,
+          ".nift/public/tracked-cache.bin": 901756700,
+          ".nift/public/sidecar-cache.bin": 478,
+          "generated/routes.jsonl": 1767778418,
+          "generated/routes-overlay.jsonl": null,
+          "generated/search.sqlite": 5294518272
+        },
+        "meta_sizes_after_resume": {
+          ".nift/tracked.json": 1131409397,
+          ".nift/public/authoritative-fast.bin": 136,
+          ".nift/public/page-cache.bin": 2169155488,
+          ".nift/public/dir-snapshot.bin": 479,
+          ".nift/public/tracking-index.bin": 900704,
+          ".nift/public/tracked-cache.bin": 901756700,
+          ".nift/public/sidecar-cache.bin": 478,
+          "generated/routes.jsonl": 1767778418,
+          "generated/routes-overlay.jsonl": null,
+          "generated/search.sqlite": 5294518272
+        },
+        "resume": {
+          "label": "rec8_faithful_recovery_90pct_r0_resume",
+          "cmd": [
+            "/root/bin/nift-4.24.0",
+            "build"
+          ],
+          "cwd": "/data/projects/faithful",
+          "env": [
+            "NIFT_VM_TEMPLATES=require"
+          ],
+          "rc": 0,
+          "wall_s": 249.378,
+          "vmstat_delta": {
+            "pgfault": 3304959,
+            "pgmajfault": 16833,
+            "pswpin": 116554,
+            "pswpout": 212058
+          },
+          "user_s": 219.94,
+          "system_s": 190.55,
+          "max_rss_kib": 7569952,
+          "minor_faults": 3137709,
+          "major_faults": 16056,
+          "fs_inputs": 26537640,
+          "fs_outputs": 26652568,
+          "voluntary_ctx": 2981632,
+          "involuntary_ctx": 24706,
+          "swaps": 0,
+          "cg_peak_current_mib": 8943.18,
+          "cg_peak_anon_mib": 7315.64,
+          "cg_peak_file_mib": 3714.66,
+          "cg_peak_swap_mib": 364.54,
+          "cg_samples": 4945,
+          "cg_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "cg_memory_pressure": {
+            "some": {
+              "avg10": 3.74,
+              "avg60": 3.12,
+              "avg300": 1.04,
+              "total": 3861398.0
+            },
+            "full": {
+              "avg10": 3.74,
+              "avg60": 3.12,
+              "avg300": 1.04,
+              "total": 3853152.0
+            }
+          },
+          "measure_rc": 0,
+          "outer_wall_s": 249.5395
+        },
+        "resume_built": 720098,
+        "recovered_html": 7204807,
+        "completed_preserved": 6484709,
+        "pending_expected": 720098,
+        "unnecessary_rebuilds": 0,
+        "settled_noops": [
+          {
+            "label": "rec8_faithful_recovery_90pct_r0_noop_0",
+            "wall_s": 17.281,
+            "rebuilt": 0,
+            "max_rss_kib": 1684352,
+            "cg_peak_anon_mib": 4.88,
+            "cg_peak_file_mib": 888.04,
+            "cg_peak_swap_mib": 0.0
+          },
+          {
+            "label": "rec8_faithful_recovery_90pct_r0_noop_1",
+            "wall_s": 1.973,
+            "rebuilt": 0,
+            "max_rss_kib": 1684512,
+            "cg_peak_anon_mib": 4.88,
+            "cg_peak_file_mib": 0.02,
+            "cg_peak_swap_mib": 0.0
+          }
+        ],
+        "status": {
+          "wall_s": 1.9217,
+          "rc": 0
+        },
+        "targeted": [
+          {
+            "label": "rec8_faithful_recovery_90pct_r0_target_0",
+            "wall_ms": 101.5,
+            "rss_kib": 10624,
+            "rc": 0,
+            "rebuilt": null
+          },
+          {
+            "label": "rec8_faithful_recovery_90pct_r0_target_1",
+            "wall_ms": 51.1,
+            "rss_kib": 10496,
+            "rc": 0,
+            "rebuilt": null
+          },
+          {
+            "label": "rec8_faithful_recovery_90pct_r0_target_2",
+            "wall_ms": 51.0,
+            "rss_kib": 10624,
+            "rc": 0,
+            "rebuilt": null
+          }
+        ],
+        "sample_hash_restored": true,
+        "sample_hash_checked": 118,
+        "sample_hash_mismatches": [],
+        "output_count_complete": true,
+        "resume_succeeded": true
+      }
+    ]
+  },
+  "recovery_32gib": {
+    "mode": "faithful",
+    "renderer": "vm",
+    "binary": "/root/bin/nift-4.24.0",
+    "expected_pages": 7204807,
+    "started": "2026-12-29T05:40:19Z",
+    "finished": "2026-12-29T06:13:27Z",
+    "baseline_sample_hashes": 118,
+    "points": [
+      {
+        "label": "50pct_r0",
+        "fraction": 0.5,
+        "cancel": {
+          "binary": "nift-4.24.0",
+          "args": [
+            "build",
+            "--all"
+          ],
+          "fraction": 0.5,
+          "progress_done": 3602678,
+          "progress_total": 7204807,
+          "wall_ms": 804948.75,
+          "signal_to_exit_ms": 22204.21,
+          "peak_rss_kib": 6223148,
+          "cpu_ms": 1378186.65,
+          "exit_code": 143,
+          "signaled": false,
+          "summary_completed": 3602670,
+          "summary_remaining": 3602137,
+          "vmstat_delta": {
+            "pgfault": 3501149,
+            "pgmajfault": 7,
+            "pswpin": 0,
+            "pswpout": 1
+          },
+          "cg_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "cg_memory_pressure": {
+            "some": {
+              "avg10": 0.0,
+              "avg60": 0.0,
+              "avg300": 0.0,
+              "total": 111075.0
+            },
+            "full": {
+              "avg10": 0.0,
+              "avg60": 0.0,
+              "avg300": 0.0,
+              "total": 110522.0
+            }
+          },
+          "cg_peak_current_mib": 20729.67,
+          "cg_peak_anon_mib": 6016.13,
+          "cg_peak_file_mib": 13238.05,
+          "cg_peak_swap_mib": 0.0,
+          "cg_samples": 31868
+        },
+        "preserved_html_after_cancel": 3602674,
+        "expected_pages": 7204807,
+        "metadata_before_bytes": 1131409733,
+        "metadata_after_cancel_bytes": 3684945310,
+        "metadata_after_resume_bytes": 4203223960,
+        "meta_sizes_before": {
+          ".nift/tracked.json": 1131409397,
+          "generated/routes.jsonl": 1767778418,
+          "generated/routes-overlay.jsonl": null,
+          "generated/search.sqlite": 5294518272
+        },
+        "meta_sizes_after_cancel": {
+          ".nift/tracked.json": 1131409397,
+          ".nift/public/page-cache.bin": 1650877560,
+          ".nift/public/tracking-index.bin": 900704,
+          ".nift/public/tracked-cache.bin": 901756700,
+          ".nift/public/sidecar-cache.bin": 478,
+          "generated/routes.jsonl": 1767778418,
+          "generated/routes-overlay.jsonl": null,
+          "generated/search.sqlite": 5294518272
+        },
+        "meta_sizes_after_resume": {
+          ".nift/tracked.json": 1131409397,
+          ".nift/public/authoritative-fast.bin": 136,
+          ".nift/public/page-cache.bin": 2169155488,
+          ".nift/public/dir-snapshot.bin": 479,
+          ".nift/public/tracking-index.bin": 900704,
+          ".nift/public/tracked-cache.bin": 901756700,
+          ".nift/public/sidecar-cache.bin": 478,
+          "generated/routes.jsonl": 1767778418,
+          "generated/routes-overlay.jsonl": null,
+          "generated/search.sqlite": 5294518272
+        },
+        "resume": {
+          "label": "rec8b_faithful_recovery_50pct_r0_resume",
+          "cmd": [
+            "/root/bin/nift-4.24.0",
+            "build"
+          ],
+          "cwd": "/data/projects/faithful",
+          "env": [
+            "NIFT_VM_TEMPLATES=require"
+          ],
+          "rc": 0,
+          "wall_s": 860.2017,
+          "vmstat_delta": {
+            "pgfault": 4733567,
+            "pgmajfault": 320,
+            "pswpin": 0,
+            "pswpout": 2
+          },
+          "user_s": 959.76,
+          "system_s": 503.22,
+          "max_rss_kib": 9884648,
+          "minor_faults": 4452038,
+          "major_faults": 29,
+          "fs_inputs": 39857376,
+          "fs_outputs": 84963352,
+          "voluntary_ctx": 7230753,
+          "involuntary_ctx": 4342,
+          "swaps": 0,
+          "cg_peak_current_mib": 19763.39,
+          "cg_peak_anon_mib": 9569.62,
+          "cg_peak_file_mib": 12619.43,
+          "cg_peak_swap_mib": 0.0,
+          "cg_samples": 17063,
+          "cg_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "cg_memory_pressure": {
+            "some": {
+              "avg10": 0.0,
+              "avg60": 0.0,
+              "avg300": 0.0,
+              "total": 393427.0
+            },
+            "full": {
+              "avg10": 0.0,
+              "avg60": 0.0,
+              "avg300": 0.0,
+              "total": 390663.0
+            }
+          },
+          "measure_rc": 0,
+          "outer_wall_s": 860.2433
+        },
+        "resume_built": 3602137,
+        "recovered_html": 7204807,
+        "completed_preserved": 3602670,
+        "pending_expected": 3602137,
+        "unnecessary_rebuilds": 0,
+        "settled_noops": [
+          {
+            "label": "rec8b_faithful_recovery_50pct_r0_noop_0",
+            "wall_s": 5.1144,
+            "rebuilt": 0,
+            "max_rss_kib": 1687568,
+            "cg_peak_anon_mib": 4.86,
+            "cg_peak_file_mib": 468.32,
+            "cg_peak_swap_mib": 0.0
+          },
+          {
+            "label": "rec8b_faithful_recovery_50pct_r0_noop_1",
+            "wall_s": 1.7732,
+            "rebuilt": 0,
+            "max_rss_kib": 1684704,
+            "cg_peak_anon_mib": 4.88,
+            "cg_peak_file_mib": 0.02,
+            "cg_peak_swap_mib": 0.0
+          }
+        ],
+        "status": {
+          "wall_s": 1.8235,
+          "rc": 0
+        },
+        "targeted": [
+          {
+            "label": "rec8b_faithful_recovery_50pct_r0_target_0",
+            "wall_ms": 102.0,
+            "rss_kib": 10368,
+            "rc": 0,
+            "rebuilt": null
+          },
+          {
+            "label": "rec8b_faithful_recovery_50pct_r0_target_1",
+            "wall_ms": 51.2,
+            "rss_kib": 9856,
+            "rc": 0,
+            "rebuilt": null
+          },
+          {
+            "label": "rec8b_faithful_recovery_50pct_r0_target_2",
+            "wall_ms": 51.6,
+            "rss_kib": 10368,
+            "rc": 0,
+            "rebuilt": null
+          }
+        ],
+        "sample_hash_restored": true,
+        "sample_hash_checked": 118,
+        "sample_hash_mismatches": [],
+        "output_count_complete": true,
+        "resume_succeeded": true
+      }
+    ]
+  },
+  "verification_16gib": {
+    "verify": {
+      "ok": true,
+      "errors": [],
+      "error_count": 0,
+      "seconds": 2086.906,
+      "meta": {
+        "routes": 7204791,
+        "families": {
+          "artefacts": 33,
+          "indexlots": 861584,
+          "specimens": 6343174
+        },
+        "mode": "faithful"
+      },
+      "checks": {
+        "raw": {
+          "snapshot_total": null,
+          "families": {
+            "specimens": null,
+            "indexlots": null,
+            "artefacts": null
+          }
+        },
+        "tracked_pages": 7204807,
+        "routes": {
+          "total": 7204807,
+          "families": {
+            "specimens": 6343174,
+            "indexlots": 861584,
+            "artefacts": 33,
+            "pages": 16
+          },
+          "duplicate_ids": 0
+        },
+        "filesystem": {
+          "missing_contexts": 0,
+          "missing_outputs": 0,
+          "empty_outputs": 0
+        },
+        "deep_sample": {
+          "checked": 113,
+          "missing_fields": 0,
+          "title_mismatches": 0,
+          "notice_missing": 0,
+          "remote_media": 0,
+          "bad_pages": 0
+        },
+        "search_db": {
+          "bytes": 5294518272,
+          "records": 7204791,
+          "families": {
+            "artefacts": 33,
+            "indexlots": 861584,
+            "specimens": 6343174
+          },
+          "fts_rows": 7204791,
+          "integrity": "ok",
+          "sample_query": "BM000965149"
+        },
+        "sitemaps": {
+          "urls": 7204807,
+          "sitemap_files": 145,
+          "index_bytes": 10852,
+          "total_bytes": 21465736,
+          "seconds": 31.538,
+          "read_seconds": 12.605,
+          "sort_seconds": 3.642,
+          "write_seconds": 15.285
+        }
+      }
+    },
+    "streaming": {
+      "ok": true,
+      "errors": [],
+      "error_count": 0,
+      "seconds": 554.872,
+      "mode": "faithful",
+      "checks": {
+        "routes": {
+          "records": 7204791,
+          "sequence_compared": 7204791,
+          "base_routes": 16,
+          "mismatches": 0
+        },
+        "tracked": {
+          "entries": 7204807,
+          "routes": 7204807,
+          "mismatches": 0
+        },
+        "files": {
+          "record_files_checked": 14409582,
+          "expected_outputs": 7204791,
+          "missing": 0,
+          "unexpected": 0
+        },
+        "deep_sample": {
+          "checked": 200,
+          "missing_fields": 0,
+          "html_failures": 0
+        },
+        "search": {
+          "records": 7204791,
+          "fts_rows": 7204791,
+          "compared": 7204791,
+          "mismatches": 0,
+          "extra_rows": 0
+        }
+      }
+    },
+    "fast": {
+      "ok": true,
+      "errors": [],
+      "error_count": 0,
+      "seconds": 154.594,
+      "meta": {
+        "routes": 7204791,
+        "families": {
+          "artefacts": 33,
+          "indexlots": 861584,
+          "specimens": 6343174
+        },
+        "mode": "faithful"
+      },
+      "checks": {
+        "routes": {
+          "total": 7204807,
+          "families": {
+            "specimens": 6343174,
+            "indexlots": 861584,
+            "artefacts": 33,
+            "pages": 16
+          },
+          "duplicate_ids": 0,
+          "tracked_count": 7204807
+        },
+        "context_files": {
+          "specimens": 6343174,
+          "indexlots": 861584,
+          "artefacts": 33
+        },
+        "deep_sample": {
+          "pages": 87,
+          "records": 95,
+          "missing_fields": 0,
+          "bad_html": 0,
+          "missing_context": 0,
+          "missing_output": 0,
+          "media_issues": 0,
+          "notice_missing": 0
+        },
+        "search_db": {
+          "bytes": 5294518272,
+          "records": 7204791,
+          "families": {
+            "artefacts": 33,
+            "indexlots": 861584,
+            "specimens": 6343174
+          },
+          "fts_rows": 7204791,
+          "integrity": "ok",
+          "sample_query": "Ditrichum",
+          "sample_hits": 487
+        }
+      }
+    }
+  },
+  "verification_32gib": {
+    "fast": {
+      "ok": true,
+      "errors": [],
+      "error_count": 0,
+      "seconds": 618.966,
+      "meta": {
+        "routes": 7204791,
+        "families": {
+          "artefacts": 33,
+          "indexlots": 861584,
+          "specimens": 6343174
+        },
+        "mode": "faithful"
+      },
+      "checks": {
+        "routes": {
+          "total": 7204807,
+          "families": {
+            "specimens": 6343174,
+            "indexlots": 861584,
+            "artefacts": 33,
+            "pages": 16
+          },
+          "duplicate_ids": 0,
+          "tracked_count": 7204807
+        },
+        "context_files": {
+          "specimens": 6343174,
+          "indexlots": 861584,
+          "artefacts": 33
+        },
+        "deep_sample": {
+          "pages": 87,
+          "records": 95,
+          "missing_fields": 0,
+          "bad_html": 0,
+          "missing_context": 0,
+          "missing_output": 0,
+          "media_issues": 0,
+          "notice_missing": 0
+        },
+        "search_db": {
+          "bytes": 5294518272,
+          "records": 7204791,
+          "families": {
+            "artefacts": 33,
+            "indexlots": 861584,
+            "specimens": 6343174
+          },
+          "fts_rows": 7204791,
+          "integrity": "ok",
+          "sample_query": "Ditrichum",
+          "sample_hits": 487
+        }
+      }
+    }
+  },
+  "cost_receipt": {
+    "campaign": "nhm-v424-faithful-full-recovery",
+    "captured_at": "2026-12-29T06:32:09Z",
+    "instances": {
+      "rec8": {
+        "id": 115129502,
+        "label": "nift-nhm-v424-rec8-12290122",
+        "plan": "g8-dedicated-16-8",
+        "created": 1798507321.2834828,
+        "deleted": 1798522434.3283026,
+        "hours": 4.1981,
+        "price_per_hour": 0.27,
+        "cost_usd": 1.1335
+      },
+      "rec8b": {
+        "id": 115145506,
+        "label": "nift-nhm-v424-rec8b-12290534",
+        "plan": "g8-dedicated-32-8",
+        "created": 1798522447.9226613,
+        "deleted": 1798525806.9769914,
+        "hours": 0.9331,
+        "price_per_hour": 0.42,
+        "cost_usd": 0.3919
+      }
+    },
+    "volume": {
+      "id": 20086771,
+      "label": "nift-nhm-v424-rec8-data",
+      "plan": "block-storage-1TiB-ext4-i4096",
+      "created": 1798507469,
+      "deleted": 1798525812.2967365,
+      "hours": 5.0954,
+      "price_per_hour": 0.14027,
+      "cost_usd": 0.7147,
+      "size_gib": 1024
+    },
+    "total_instance_hours": 5.1312,
+    "total_volume_hours": 5.0954,
+    "total_instance_cost_usd": 1.5254,
+    "total_volume_cost_usd": 0.7147,
+    "total_cost_usd": 2.2401,
+    "note": "Computed from Linode create/delete timestamps at on-demand rates; excludes other sessions/shared-account instances, transfer overage, tax and support. rec8 and rec8b deleted and GET returned HTTP 404; volume 20086771 detached, deleted and GET returned HTTP 404. Volume rate is $0.10/GiB/month for 1024 GiB."
+  }
+}

@@ -35,6 +35,31 @@ def cgroup_create(label):
     except Exception:
         return None
 
+def read_vmstat():
+    d={}
+    try:
+        for line in Path('/proc/vmstat').read_text().splitlines():
+            parts=line.split()
+            if len(parts)==2 and parts[0] in ('pswpin','pswpout','pgmajfault','pgfault'):
+                d[parts[0]]=int(parts[1])
+    except Exception: pass
+    return d
+
+def read_pressure(path='/proc/pressure/memory'):
+    out={}
+    try:
+        for line in Path(path).read_text().splitlines():
+            parts=line.split()
+            if not parts: continue
+            kind=parts[0]
+            vals={}
+            for x in parts[1:]:
+                if '=' in x:
+                    k,v=x.split('=',1); vals[k]=float(v)
+            out[kind]=vals
+    except Exception: pass
+    return out
+
 def cgroup_read(p):
     out={}
     try:
@@ -44,6 +69,25 @@ def cgroup_read(p):
         out['memory.current']=int((p/'memory.current').read_text())
         try: out['swap.current']=int((p/'memory.swap.current').read_text())
         except Exception: out['swap.current']=0
+        try:
+            ev={}
+            for line in (p/'memory.events').read_text().splitlines():
+                parts=line.split()
+                if len(parts)==2: ev[parts[0]]=int(parts[1])
+            out['events']=ev
+        except Exception: pass
+        try:
+            mp={}
+            for line in (p/'memory.pressure').read_text().splitlines():
+                parts=line.split()
+                if not parts: continue
+                kind=parts[0]; vals={}
+                for x in parts[1:]:
+                    if '=' in x:
+                        k,v=x.split('=',1); vals[k]=float(v)
+                mp[kind]=vals
+            out['pressure']=mp
+        except Exception: pass
         try:
             cs={}
             for line in (p/'cpu.stat').read_text().splitlines():
@@ -77,7 +121,7 @@ def main():
         wrapper=['sh','-c',f'echo $$ > {cg}/cgroup.procs; exec "$@"','wrap','/usr/bin/time','-v','-o',str(timefile),*cmd]
     else:
         wrapper=['/usr/bin/time','-v','-o',str(timefile),*cmd]
-    before=meminfo(); t0=time.perf_counter(); samples=[]; max_cg=None
+    before=meminfo(); vm_before=read_vmstat(); pressure_before=read_pressure(); t0=time.perf_counter(); samples=[]; max_cg=None; last_cg=None
     with open(log,'wb') as lf:
         p=subprocess.Popen(wrapper,cwd=a.cwd,env=env,stdout=lf,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL)
         while True:
@@ -85,16 +129,23 @@ def main():
             if cg is not None:
                 st=cgroup_read(cg)
                 if st:
+                    last_cg=st
                     cur=st.get('memory.current',0); anon=st.get('anon',0); filev=st.get('file',0); sw=st.get('swap.current',0)
                     samples.append((cur,anon,filev,sw))
                     if max_cg is None or cur>max_cg[0]: max_cg=(cur,anon,filev,sw)
             if rc is not None: break
             time.sleep(0.05)
         rc=p.wait()
+        if cg is not None:
+            st=cgroup_read(cg)
+            if st: last_cg=st
     wall=time.perf_counter()-t0
-    after=meminfo()
+    after=meminfo(); vm_after=read_vmstat(); pressure_after=read_pressure()
     rec={'label':a.label,'cmd':cmd,'cwd':a.cwd,'env':a.env,'rc':rc,'wall_s':round(wall,4),
-         'log':str(log),'meminfo_before':before,'meminfo_after':after,'cgroup':str(cg) if cg else None}
+         'log':str(log),'meminfo_before':before,'meminfo_after':after,'cgroup':str(cg) if cg else None,
+         'vmstat_before':vm_before,'vmstat_after':vm_after,
+         'vmstat_delta':{k:(vm_after.get(k,0)-vm_before.get(k,0)) for k in sorted(set(vm_before)|set(vm_after))},
+         'system_memory_pressure_before':pressure_before,'system_memory_pressure_after':pressure_after}
     if timefile.exists():
         rec.update(parse_time_v(timefile.read_text(errors='replace')))
     if samples:
@@ -103,6 +154,9 @@ def main():
         rec['cg_peak_file_mib']=round(max(s[2] for s in samples)/1048576,2)
         rec['cg_peak_swap_mib']=round(max(s[3] for s in samples)/1048576,2)
         rec['cg_samples']=len(samples)
+    if last_cg:
+        rec['cg_memory_events']=last_cg.get('events',{})
+        rec['cg_memory_pressure']=last_cg.get('pressure',{})
     if cg is not None:
         try: shutil.rmtree(cg,ignore_errors=True)
         except Exception: pass
